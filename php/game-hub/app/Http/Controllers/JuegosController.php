@@ -3,15 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Juego as JuegoModel;
+use App\traits\ApiResponse;
 use Illuminate\Http\Request;
 
 class JuegosController extends Controller
 {
+    use ApiResponse;
+
     public function listarJuegos()
     {
         $listarJuegos = JuegoModel::all();
 
-        return response()->json($listarJuegos, 200);
+        return $this->successResponse($listarJuegos, 'Listado de todos los juegos', 200);
     }
 
     // get id
@@ -20,7 +23,7 @@ class JuegosController extends Controller
         $idJuego = $request->route('id');
         $juego = JuegoModel::find($idJuego);
 
-        return response()->json($juego, 200);
+        return $this->successResponse($juego, 'juego encontrado', 200);
     }
 
     // post
@@ -29,7 +32,7 @@ class JuegosController extends Controller
         $nuevoJuego = $request->json()->all();
         $juego = JuegoModel::create($nuevoJuego);
 
-        return response()->json($juego, 201);
+        return $this->successResponse($juego, 'guardado exitosamente', 201);
     }
 
     // put
@@ -40,7 +43,7 @@ class JuegosController extends Controller
         $juego = JuegoModel::where($idJuego, 'id');
         $juego->update($body);
 
-        return response()->json($juego, 200);
+        return $this->successResponse($juego, 'actualizado correctamente', 200);
     }
 
     // patch
@@ -54,7 +57,19 @@ class JuegosController extends Controller
             'nombre' => $body,
         ]);
 
-        return response()->json($juego, 200);
+        return $this->successResponse($juego, 'nombre actualizado correctamente', 200);
+    }
+
+    // patch de estado
+    public function actualizarEstadoJuego(Request $request)
+    {
+        $idJuego = $request->route('id');
+        $juego = JuegoModel::where('id', $idJuego);
+        $juego->update([
+            'disponible' => ! $juego->activo,
+        ]);
+
+        return $this->successResponse($juego, 'estado actualizado correctamente', 200);
     }
 
     // delete
@@ -64,6 +79,6 @@ class JuegosController extends Controller
         $juego = JuegoModel::find($idJuego);
         $juego->delete();
 
-        return response()->json('El juego '.$juego->nombre.' ha sido eliminado', 200);
+        return $this->successResponse($juego, 'eliminado correctamente', 200);
     }
 }

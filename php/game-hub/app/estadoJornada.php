@@ -4,6 +4,7 @@ namespace App;
 
 enum estadoJornada: string
 {
+    case ABIERTA = 'ABIERTA';
     case INICIADA = 'INICIADA';
     case SELECCION = 'SELECCION';
     case EQUIPOS = 'EQUIPOS';

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\estadoJornada;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -18,7 +19,7 @@ class Jornada extends Model
         'fecha',
         'codigoAcceso',
         'estado',
-        'medoto_seleccion', // sorteo o votacion
+        'metodo_seleccion', // sorteo o votacion
     ];
 
     // castear los enum
@@ -53,4 +54,12 @@ class Jornada extends Model
     {
         return $this->hasMany(JornadaJuego::class, 'idJornada');
     }
+
+    /*public function juegos (): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Juego::class,
+
+        )
+    }*/
 }

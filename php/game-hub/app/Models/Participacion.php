@@ -33,7 +33,7 @@ class Participacion extends Model
 
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'idUsuario');
+        return $this->belongsTo(Usuario::class, 'idUsuario');
     }
 
     public function correcionesPuntaje(): HasMany

@@ -10,7 +10,7 @@ class Usuario extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'usuarios';
+    protected $table = 'usuario';
 
     protected $fillable = [
         'nombre',
