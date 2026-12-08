@@ -38,12 +38,12 @@ class Participacion extends Model
 
     public function correcionesPuntaje(): HasMany
     {
-        return $this->hasMany(correccionesPuntaje::class, 'idParticipaciones');
+        return $this->hasMany(correccionesPuntaje::class, 'idCorreccionesPuntaje');
     }
 
     public function puntuaciones(): HasMany
     {
-        return $this->hasMany(Puntuacion::class, 'idParticipaciones');
+        return $this->hasMany(Puntuacion::class, 'idPuntuacion');
     }
 
     public function equipo(): BelongsTo
@@ -58,11 +58,11 @@ class Participacion extends Model
 
     public function votos(): HasMany
     {
-        return $this->hasMany(Voto::class, 'idParticipaciones');
+        return $this->hasMany(Voto::class, 'idVotos');
     }
 
     public function historial(): HasMany
     {
-        return $this->hasMany(Historial::class, 'idParticipaciones');
+        return $this->hasMany(Historial::class, 'idHistorial');
     }
 }

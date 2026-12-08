@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\JornadaController;
 use App\Http\Controllers\JuegosController;
+use App\Http\Controllers\ParticipanteController;
 use App\Http\Middleware\actividadParticipante;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -20,7 +20,5 @@ Route::patch('/juegos/{id}/estado', [JuegosController::class, 'actualizarEstadoJ
 Route::delete('/juegos/{id}', [JuegosController::class, 'eliminarJuego']);
 
 // ruta personalizada con middleware
-Route::middleware(['auth', actividadParticipante::class])->group(function () {
-    // jornada
-    Route::post('/jornada', [JornadaController::class, 'crearJornada']);
-});
+Route::post('/unirseJornada', [ParticipanteController::class, 'unirsePorCodigo'])
+    ->middleware(actividadParticipante::class);

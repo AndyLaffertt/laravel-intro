@@ -15,7 +15,7 @@ class correccionesPuntaje extends Model
 
     protected $fillable = [
         'idPuntuacion',
-        'idParticipaciones',
+        'idParticipacion',
         'nuevoPuntaje',
         'fechaCorreccion',
         'fechaPuntajeOriginal',
@@ -29,11 +29,11 @@ class correccionesPuntaje extends Model
 
     public function participacion(): BelongsTo
     {
-        return $this->belongsTo(Participacion::class, 'idParticipaciones');
+        return $this->belongsTo(Participacion::class, 'idParticipacion');
     }
 
     public function historial(): HasOne // de uno a uno con historial
     {
-        return $this->hasOne(Historial::class, 'idParticipaciones');
+        return $this->hasOne(Historial::class, 'idHistorial');
     }
 }

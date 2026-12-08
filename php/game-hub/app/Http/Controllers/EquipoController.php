@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 class EquipoController extends Controller
 {
-    public function crearEquipo()
+    public function unirseEquipo()
     {
         $equipo = [];
         // if()

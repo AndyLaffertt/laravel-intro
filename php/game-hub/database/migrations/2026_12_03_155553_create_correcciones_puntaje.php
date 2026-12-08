@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('correcciones_puntaje', function (Blueprint $table) {
             $table->id();
             $table->foreignId('idPuntuacion')->constrained('puntuaciones')->restrictOnDelete();
-            $table->foreignId('idParticipaciones')->constrained('participaciones')->restrictOnDelete();
+            $table->foreignId('idParticipacion')->constrained('participaciones')->restrictOnDelete();
             $table->decimal('nuevoPuntaje', 10, 2);
             $table->dateTime('fechaCorreccion')->useCurrent();
             $table->date('fechaPuntajeOriginal');

@@ -22,12 +22,12 @@ class Equipos extends Model
 
     public function participaciones(): HasMany
     {
-        return $this->hasMany(Participacion::class, 'idEquipo');
+        return $this->hasMany(Participacion::class, 'idParticipacion');
     }
 
     public function puntuaciones(): HasMany
     {
-        return $this->hasMany(Puntuacion::class, 'idEquipo');
+        return $this->hasMany(Puntuacion::class, 'idPuntuacion');
     }
 
     public function jornada(): BelongsTo

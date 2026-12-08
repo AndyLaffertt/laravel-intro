@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('idParticipacion')->constrained('participaciones')->restrictOnDelete();
             $table->foreignId('idJornada')->constrained('jornada')->restrictOnDelete();
             $table->foreignId('idPuntuacion')->nullable()->constrained('puntuaciones')->restrictOnDelete();
-            $table->foreignId('idCorreccion')->nullable()->constrained('correcciones_puntaje')->restrictOnDelete();
+            $table->foreignId('idCorreccionesPuntaje')->nullable()->constrained('correcciones_puntaje')->restrictOnDelete();
             $table->timestamps();
             $table->softDeletes();
         });

@@ -14,16 +14,16 @@ class Puntuacion extends Model
     protected $table = 'puntuaciones';
 
     protected $fillable = [
-        'puntuacion',
+        'puntuacion', // es la cantidad de puntos
         'fecha',
         'idEquipo',
-        'idParticipaciones',
-        'idJornadaJuegos',
+        'idParticipacion',
+        'idJornadaJuego',
     ];
 
     public function participacion(): BelongsTo
     {
-        return $this->belongsTo(Participacion::class, 'idParticipaciones');
+        return $this->belongsTo(Participacion::class, 'idParticipacion');
     }
 
     public function equipo(): BelongsTo
@@ -31,13 +31,13 @@ class Puntuacion extends Model
         return $this->belongsTo(Equipos::class, 'idEquipo');
     }
 
-    public function correcciones(): HasMany
+    public function correccionesPuntaje(): HasMany
     {
-        return $this->hasMany(correccionesPuntaje::class, 'idPuntuacion');
+        return $this->hasMany(correccionesPuntaje::class, 'idCorreccionesPuntaje');
     }
 
     public function jornadaJuego(): BelongsTo
     {
-        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuegos');
+        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuego');
     }
 }

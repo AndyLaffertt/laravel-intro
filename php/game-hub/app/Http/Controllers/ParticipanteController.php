@@ -2,34 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\unionJornadaRequest;
+use App\Models\Equipos;
 use App\Models\Jornada;
 use App\Models\Participacion;
+use App\Models\Usuario;
 use App\rol;
+use App\traits\ApiResponse;
 use Illuminate\Http\Request;
 
 class ParticipanteController extends Controller
 {
-    public function unirsePorCodigo(Request $request)
+    use ApiResponse;
+
+    public function unirsePorCodigo(unionJornadaRequest $request)
     {
         $jornada = Jornada::where('codigoAcceso', $request->codigoAcceso);
+        $usuario = Usuario::create([
+            'nombre' => trim($request['nombre']),
+        ]);
         $participacion = Participacion::create([
-            'jornada_id' => $jornada->id,
-            // 'idUsuario' =>
+            'idUsuario' => $usuario['idUsuario'],
+            'idJornada' => $jornada['idJornada'],
+            'idEquipo' => null,
             'rol' => rol::PARTICIPANTE,
-            'registraPuntaje' => false,
+            'registrarPuntaje' => false,
         ]);
 
-        return response()->json([
-            'mensaje' => 'Te uniste a la jornada exitosamente',
-            'jornada' => $jornada,
-            'participacion' => $participacion,
-        ]);
+        return $this->successResponse($participacion, 'participacion creada', 201);
     }
 
-    /*public function cantidadParticipantes(): int
+    // patch registrar puntaje
+    public function otorgarRegistrarPuntaje(Request $request)
     {
-        // $cantidadParticipantes = count();
-        // depende del middleware
-        // return $cantidadParticipantes;
-    }*/
+        $idParticipante = $request->route('id');
+        $estado = Participacion::where('id', $idParticipante);
+        $estado->update(['registrarPuntaje' => ! $estado->registrarPuntaje]);
+
+        return $this->successResponse($estado, 'el usuario ahora puede registrar puntajes', 200);
+    }
+
+    /*    public function cantidadParticipantes(): int
+        {
+             $cantidadParticipantes = count();
+            //depende del middleware
+             return $cantidadParticipantes;
+        } */
+
+    public function crearEquipo(Request $request)
+    {
+        $nuevoEquipo = $request->json()->all();
+        $equipo = Equipos::create($nuevoEquipo);
+
+        return $this->successResponse($equipo, 'el equipo fue creado exitosamente', 201);
+    }
 }

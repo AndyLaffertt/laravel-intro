@@ -4,9 +4,8 @@ namespace App\Models;
 
 use App\estadoJornada;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Jornada extends Model
@@ -32,34 +31,26 @@ class Jornada extends Model
 
     public function participaciones(): HasMany
     {
-        return $this->hasMany(Participacion::class, 'idJornada');
+        return $this->hasMany(Participacion::class, 'idParticipacion');
     }
 
     public function equipos(): HasMany
     {
-        return $this->hasMany(Equipos::class, 'idJornada');
+        return $this->hasMany(Equipos::class, 'idEquipo');
     }
 
-    public function historial(): BelongsTo
+    public function historial(): HasOne
     {
-        return $this->belongsTo(Historial::class, 'idJornada');
+        return $this->hasOne(Historial::class, 'idHistorial');
     }
 
     public function seleccion(): HasMany
     {
-        return $this->hasMany(JornadaJuego::class, 'idJornada');
+        return $this->hasMany(JornadaJuego::class, 'idSeleccion');
     }
 
     public function jornadaJuego(): HasMany
     {
-        return $this->hasMany(JornadaJuego::class, 'idJornada');
+        return $this->hasMany(JornadaJuego::class, 'idJornadaJuego');
     }
-
-    /*public function juegos (): BelongsToMany
-    {
-        return $this->belongsToMany(
-            Juego::class,
-
-        )
-    }*/
 }

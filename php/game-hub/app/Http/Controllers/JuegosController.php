@@ -40,7 +40,7 @@ class JuegosController extends Controller
     {
         $idJuego = $request->route('id');
         $body = $request->json()->all();
-        $juego = JuegoModel::where($idJuego, 'id');
+        $juego = JuegoModel::where('id', $idJuego);
         $juego->update($body);
 
         return $this->successResponse($juego, 'actualizado correctamente', 200);
@@ -64,9 +64,15 @@ class JuegosController extends Controller
     public function actualizarEstadoJuego(Request $request)
     {
         $idJuego = $request->route('id');
-        $juego = JuegoModel::where('id', $idJuego);
+        $juego = JuegoModel::where('id', $idJuego)->first();
+        if (! $juego) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Juego no encontrado',
+            ], 404);
+        }
         $juego->update([
-            'disponible' => ! $juego->activo,
+            'disponible' => ! $juego->disponible,
         ]);
 
         return $this->successResponse($juego, 'estado actualizado correctamente', 200);

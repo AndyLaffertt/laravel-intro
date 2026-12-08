@@ -27,9 +27,9 @@ class Historial extends Model
         return $this->belongsTo(Participacion::class, 'idParticipacion');
     }
 
-    public function jornada(): BelongsTo
+    public function jornada(): HasOne
     {
-        return $this->belongsTo(Jornada::class, 'idJornada');
+        return $this->hasOne(Jornada::class, 'idJornada');
     }
 
     public function correccion(): HasOne

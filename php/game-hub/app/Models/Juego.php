@@ -20,11 +20,11 @@ class Juego extends Model
 
     public function jornadaJuegos(): HasMany
     {
-        return $this->hasMany(JornadaJuego::class, 'idJuego');
+        return $this->hasMany(JornadaJuego::class, 'idJornadaJuego');
     }
 
     public function seleccion(): HasMany
     {
-        return $this->hasMany(Seleccion::class, 'idJuego');
+        return $this->hasMany(Seleccion::class, 'idSeleccion');
     }
 }

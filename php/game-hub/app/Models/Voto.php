@@ -15,7 +15,7 @@ class Voto extends Model
     protected $fillable = [
         'idParticipacion',
         'idSeleccion',
-        'idJornadaJuegos',
+        'idJornadaJuego',
         'abierta',
         'fechaVoto',
         'voto', // bool si o no
@@ -33,6 +33,6 @@ class Voto extends Model
 
     public function jornadaJuego(): BelongsTo
     {
-        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuegos');
+        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuego');
     }
 }

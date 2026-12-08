@@ -4,8 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class actividadParticipante
@@ -17,11 +15,8 @@ class actividadParticipante
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::check()) {
-            $idJug = 'jugador-activo-'.Auth::id();
-            // mantener el usuario en cache y evita sobreescribir en la bd
-            Cache::put($idJug, true, now()->addMinutes(10));
-        }
+        $usuarioId = $request->session()->get('idParticipacion');
+        // middleware incompletoooo
 
         return $next($request);
     }
