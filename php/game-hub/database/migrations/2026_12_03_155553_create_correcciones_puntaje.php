@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('idPuntuacion')->constrained('puntuaciones')->restrictOnDelete();
             $table->foreignId('idParticipacion')->constrained('participaciones')->restrictOnDelete();
             $table->decimal('nuevoPuntaje', 10, 2);
-            $table->dateTime('fechaCorreccion')->useCurrent();
+            $table->dateTime('fechaCorreccion');
             $table->date('fechaPuntajeOriginal');
             $table->text('motivo')->nullable();
             $table->timestamps();

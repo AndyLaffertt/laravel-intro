@@ -53,6 +53,9 @@ class JuegosController extends Controller
         $body = $request->json('nombre');
         // where columna, valor
         $juego = JuegoModel::where('id', $idJuego);
+        if (! $juego) {
+            return $this->errorResponse($juego, 'no se encontro el juego', 404);
+        }
         $juego->update([
             'nombre' => $body,
         ]);
@@ -86,5 +89,12 @@ class JuegosController extends Controller
         $juego->delete();
 
         return $this->successResponse($juego, 'eliminado correctamente', 200);
+    }
+
+    public function mostrarJuegosDisponibles()
+    {
+        $juegos = JuegoModel::where('disponible', true)->get();
+
+        return $this->successResponse($juegos, 'Los juegos disponibles son: ', 200);
     }
 }

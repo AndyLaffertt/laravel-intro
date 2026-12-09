@@ -2,32 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Jornada;
 use App\Models\Juego;
 use App\Models\Seleccion;
 use App\Models\Voto;
 use App\traits\ApiResponse;
-// use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
-
-// use App\Models\Juego;
+use Illuminate\Http\Request;
 
 class SeleccionController extends Controller
 {
     use ApiResponse;
 
-    public function seleccionAleatoria()
+    public function seleccionAleatoria(Request $request)
     {
-        /* se deberia tener la lista de los juegos habilitados para esta jornada y hacer random entre ellos */
-        $juegosHabilitados[] = Juego::where('disponible', true);
-        $aleatorio = Arr::random($juegosHabilitados, 1);
-        Seleccion::create([
-            // idJornada
-            // idJuego
+        $juegosHabilitados = Juego::where('disponible', true)->inRandomOrder()->first();
+        $jornada = Jornada::find($request->route('id'));
+
+        $seleccionado = Seleccion::create([
+            'idJornada' => $jornada->id,
+            'idJuego' => $juegosHabilitados->id,
             'fecha' => now()->today(),
             'tipo' => 'SORTEO',
         ]);
 
-        return $aleatorio;
+        return $this->successResponse($seleccionado, "el juego fue seleccionado fue {$juegosHabilitados->nombre}", 200);
     }
 
     // si seleccion es voto, deberia llamar a la otra clase

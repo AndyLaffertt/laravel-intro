@@ -6,7 +6,6 @@ use App\estadoJornada;
 use App\Http\Requests\crearJornadaRequest;
 use App\Models\Historial;
 use App\Models\Jornada;
-use App\Models\Juego;
 use App\Models\Participacion;
 use App\Models\Usuario;
 use App\rol;
@@ -22,7 +21,7 @@ class JornadaController extends Controller
     public function codigoAcceso(): string
     {
         do {
-            $codigo = Str::upper(Str::random(6));
+            $codigo = Str::random(6);
         } while (Jornada::where('codigoAcceso', $codigo)->exists());
 
         return $codigo;
@@ -32,11 +31,11 @@ class JornadaController extends Controller
     {
         $participacion = DB::transaction(function () use ($request) {
             $usuario = Usuario::create([
-                'nombre' => trim($request->nombre),
+                'nombre' => trim($request->nombre) ?? 'Anonimo',
             ]);
 
             $jornada = Jornada::create([
-                'fecha' => $request->fecha ?? now()->toDateString(),
+                'fecha' => now()->today(),
                 'codigoAcceso' => $this->codigoAcceso(),
                 'estado' => estadoJornada::ABIERTA,
                 'metodo_seleccion' => null,
@@ -56,11 +55,6 @@ class JornadaController extends Controller
                 'idParticipacion' => $organizador->id,
                 'idJornada' => $jornada->id,
             ]);
-
-            /* devuelve el organizador con su usuario y jornada cargados para que se pueda
-             devolver en la respuesta de la api, y con sus relaciones creadas
-            */
-            return $organizador->load(['usuario', 'jornada']);
         });
 
         return $this->successResponse($participacion, 'Jornada y organizador creados', 201);
@@ -93,12 +87,5 @@ class JornadaController extends Controller
         ]);
 
         return $this->successResponse($jornada, 'Estado actualizado', 200);
-    }
-
-    public function juegosDisponibles()
-    {
-        $juegos = Juego::where('disponible', true)->get();
-
-        return $this->successResponse($juegos, 'Juegos disponibles', 200);
     }
 }

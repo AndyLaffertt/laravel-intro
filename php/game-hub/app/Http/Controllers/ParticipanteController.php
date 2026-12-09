@@ -42,8 +42,6 @@ class ParticipanteController extends Controller
                 'idParticipacion' => $participacion->id,
                 'idJornada' => $jornada->id,
             ]);
-
-            return $participacion->load(['usuario', 'jornada']);
         });
 
         return $this->successResponse($participacion, 'ingreso correcto', 201);
@@ -52,8 +50,7 @@ class ParticipanteController extends Controller
     public function listarPorJornada(Request $request)
     {
         $idJornada = $request->route('idJornada');
-        $participantes = Participacion::with(['usuario', 'equipo'])
-            ->where('idJornada', $idJornada)
+        $participantes = Participacion::where('idJornada', $idJornada)
             ->orderBy('created_at')
             ->get();
 
