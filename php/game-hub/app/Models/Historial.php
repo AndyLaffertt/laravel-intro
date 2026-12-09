@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Historial extends Model
@@ -19,7 +18,7 @@ class Historial extends Model
         'idParticipacion',
         'idJornada',
         'idPuntuacion',
-        'idCorreccion',
+        'idCorreccionesPuntaje',
     ];
 
     public function participacion(): BelongsTo
@@ -27,14 +26,14 @@ class Historial extends Model
         return $this->belongsTo(Participacion::class, 'idParticipacion');
     }
 
-    public function jornada(): HasOne
+    public function jornada(): BelongsTo
     {
-        return $this->hasOne(Jornada::class, 'idJornada');
+        return $this->belongsTo(Jornada::class, 'idJornada');
     }
 
-    public function correccion(): HasOne
+    public function correccion(): BelongsTo
     {
-        return $this->hasOne(correccionesPuntaje::class, 'idCorreccion');
+        return $this->belongsTo(correccionesPuntaje::class, 'idCorreccionesPuntaje');
     }
 
     public function puntuacion(): BelongsTo

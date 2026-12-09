@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\estadoJornada;
+use App\Http\Requests\crearJornadaRequest;
+use App\Models\Historial;
 use App\Models\Jornada;
 use App\Models\Juego;
 use App\Models\Participacion;
@@ -10,51 +12,93 @@ use App\Models\Usuario;
 use App\rol;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
-use Random\Randomizer;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class JornadaController extends Controller
 {
     use ApiResponse;
 
-    // crear codigo de acceso
     public function codigoAcceso(): string
     {
         do {
-            $aleatorio = new Randomizer;
-            $codigo = $aleatorio->getBytesFromString('abcdefghijklmnopqrstwuvxyzABCDEFGHIJKLMNPQRSTUVWXYZ123456789', 6);
-        } while (Jornada::where('codigoAcceso', $codigo)->exits());
+            $codigo = Str::upper(Str::random(6));
+        } while (Jornada::where('codigoAcceso', $codigo)->exists());
 
         return $codigo;
     }
 
-    public function crearJornada(Request $request)
+    public function crearJornada(crearJornadaRequest $request)
     {
-        $usuario = Usuario::create([
-            'nombre' => trim($request['nombre']),
-        ]);
-        $jornada = Jornada::create([
-            'fecha' => now()->today(),
-            'codigoAcceso' => $this->codigoAcceso(),
-            'estado' => estadoJornada::ABIERTA,
-            'usuarioId' => $request->auth()->id(),
-            'metodo_seleccion' => null,
-        ]);
-        // se debe crear un registro de usuario y otro de participante con el rol de organizador
-        $participante = Participacion::create([
-            'idUsuario' => $usuario['idUsuario'],
-            'idJornada' => $jornada['idJornada'],
-            'idEquipo' => null,
-            'rol' => rol::ORGANIZADOR,
-            'registrarPuntaje' => true,
+        $participacion = DB::transaction(function () use ($request) {
+            $usuario = Usuario::create([
+                'nombre' => trim($request->nombre),
+            ]);
+
+            $jornada = Jornada::create([
+                'fecha' => $request->fecha ?? now()->toDateString(),
+                'codigoAcceso' => $this->codigoAcceso(),
+                'estado' => estadoJornada::ABIERTA,
+                'metodo_seleccion' => null,
+            ]);
+
+            $organizador = Participacion::create([
+                'idUsuario' => $usuario->id,
+                'idJornada' => $jornada->id,
+                'idEquipo' => null,
+                'rol' => rol::ORGANIZADOR,
+                'registrarPuntaje' => true,
+            ]);
+
+            Historial::create([
+                'accion' => "Jornada creada por {$usuario->nombre}",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $jornada->id,
+            ]);
+
+            /* devuelve el organizador con su usuario y jornada cargados para que se pueda
+             devolver en la respuesta de la api, y con sus relaciones creadas
+            */
+            return $organizador->load(['usuario', 'jornada']);
+        });
+
+        return $this->successResponse($participacion, 'Jornada y organizador creados', 201);
+    }
+
+    public function cambiarEstado(Request $request)
+    {
+        $idJornada = $request->route('idJornada');
+
+        $organizador = Participacion::where('id', $request->idParticipacion)
+            ->where('idJornada', $idJornada)
+            ->first();
+
+        if ($organizador->rol !== rol::ORGANIZADOR) {
+            return $this->errorResponse('Solo el organizador puede cambiar el estado', 403);
+        }
+
+        $jornada = Jornada::find($idJornada);
+        if (! $jornada) {
+            return $this->errorResponse('Jornada no encontrada', 404);
+        }
+
+        $jornada->update(['estado' => $request->estado]);
+
+        Historial::create([
+            'accion' => "Estado de jornada cambiado a {$request->estado}",
+            'fecha' => now(),
+            'idParticipacion' => $organizador->id,
+            'idJornada' => $jornada->id,
         ]);
 
-        return $this->successResponse($participante, 'se creo jornda y organizador', 201);
+        return $this->successResponse($jornada, 'Estado actualizado', 200);
     }
 
     public function juegosDisponibles()
     {
-        $juegosDispo = (Juego::where('diponible', 1))->get();
+        $juegos = Juego::where('disponible', true)->get();
 
-        return $juegosDispo;
+        return $this->successResponse($juegos, 'Juegos disponibles', 200);
     }
 }

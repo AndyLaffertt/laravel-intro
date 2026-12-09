@@ -30,11 +30,11 @@ class JornadaJuego extends Model
 
     public function votos(): HasMany
     {
-        return $this->hasMany(Voto::class, 'idVotos');
+        return $this->hasMany(Voto::class, 'idJornadaJuegos');
     }
 
     public function puntuaciones(): HasMany
     {
-        return $this->hasMany(Puntuacion::class, 'idPuntuacion');
+        return $this->hasMany(Puntuacion::class, 'idJornadaJuegos');
     }
 }

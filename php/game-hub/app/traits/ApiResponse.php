@@ -11,7 +11,7 @@ trait ApiResponse
             'message' => $message,
             'data' => $data,
             'status' => $status,
-        ]);
+        ], $status);
     }
 
     // error 400: la peticion tiene un formato incorrecto o datos invalidos
@@ -22,6 +22,6 @@ trait ApiResponse
             'message' => $message,
             'data' => $data,
             'status' => $status,
-        ]);
+        ], $status);
     }
 }

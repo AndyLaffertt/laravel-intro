@@ -31,26 +31,26 @@ class Jornada extends Model
 
     public function participaciones(): HasMany
     {
-        return $this->hasMany(Participacion::class, 'idParticipacion');
+        return $this->hasMany(Participacion::class, 'idJornada');
     }
 
     public function equipos(): HasMany
     {
-        return $this->hasMany(Equipos::class, 'idEquipo');
+        return $this->hasMany(Equipos::class, 'idJornada');
     }
 
     public function historial(): HasOne
     {
-        return $this->hasOne(Historial::class, 'idHistorial');
+        return $this->hasOne(Historial::class, 'idJornada');
     }
 
     public function seleccion(): HasMany
     {
-        return $this->hasMany(JornadaJuego::class, 'idSeleccion');
+        return $this->hasMany(JornadaJuego::class, 'idJornada');
     }
 
     public function jornadaJuego(): HasMany
     {
-        return $this->hasMany(JornadaJuego::class, 'idJornadaJuego');
+        return $this->hasMany(JornadaJuego::class, 'idJornada');
     }
 }

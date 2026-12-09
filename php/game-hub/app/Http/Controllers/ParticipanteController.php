@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\unionJornadaRequest;
-use App\Models\Equipos;
+use App\Models\Historial;
 use App\Models\Jornada;
 use App\Models\Participacion;
 use App\Models\Usuario;
 use App\rol;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ParticipanteController extends Controller
 {
@@ -17,43 +18,55 @@ class ParticipanteController extends Controller
 
     public function unirsePorCodigo(unionJornadaRequest $request)
     {
-        $jornada = Jornada::where('codigoAcceso', $request->codigoAcceso);
-        $usuario = Usuario::create([
-            'nombre' => trim($request['nombre']),
-        ]);
-        $participacion = Participacion::create([
-            'idUsuario' => $usuario['idUsuario'],
-            'idJornada' => $jornada['idJornada'],
-            'idEquipo' => null,
-            'rol' => rol::PARTICIPANTE,
-            'registrarPuntaje' => false,
-        ]);
+        $jornada = Jornada::where('codigoAcceso', $request->codigoAcceso)->first();
 
-        return $this->successResponse($participacion, 'participacion creada', 201);
+        if (! $jornada) {
+            return $this->errorResponse('Código de jornada no válido', 404);
+        }
+
+        $participacion = DB::transaction(function () use ($request, $jornada) {
+            $usuario = Usuario::create([
+                'nombre' => trim($request->nombre),
+            ]);
+
+            $participacion = Participacion::create([
+                'idUsuario' => $usuario->id,
+                'idJornada' => $jornada->id,
+                'idEquipo' => null,
+                'rol' => rol::PARTICIPANTE,
+                'registrarPuntaje' => false,
+            ]);
+            Historial::create([
+                'accion' => "{$usuario->nombre} se unió a la jornada",
+                'fecha' => now(),
+                'idParticipacion' => $participacion->id,
+                'idJornada' => $jornada->id,
+            ]);
+
+            return $participacion->load(['usuario', 'jornada']);
+        });
+
+        return $this->successResponse($participacion, 'ingreso correcto', 201);
+    }
+
+    public function listarPorJornada(Request $request)
+    {
+        $idJornada = $request->route('idJornada');
+        $participantes = Participacion::with(['usuario', 'equipo'])
+            ->where('idJornada', $idJornada)
+            ->orderBy('created_at')
+            ->get();
+
+        return $this->successResponse($participantes, 'Listado de inscritos', 200);
     }
 
     // patch registrar puntaje
-    public function otorgarRegistrarPuntaje(Request $request)
+    public function cambiarPermisosRegistrarPuntaje(Request $request)
     {
         $idParticipante = $request->route('id');
-        $estado = Participacion::where('id', $idParticipante);
-        $estado->update(['registrarPuntaje' => ! $estado->registrarPuntaje]);
+        $participacion = Participacion::find($idParticipante);
+        $participacion->update(['registrarPuntaje' => ! $participacion->registrarPuntaje]);
 
-        return $this->successResponse($estado, 'el usuario ahora puede registrar puntajes', 200);
-    }
-
-    /*    public function cantidadParticipantes(): int
-        {
-             $cantidadParticipantes = count();
-            //depende del middleware
-             return $cantidadParticipantes;
-        } */
-
-    public function crearEquipo(Request $request)
-    {
-        $nuevoEquipo = $request->json()->all();
-        $equipo = Equipos::create($nuevoEquipo);
-
-        return $this->successResponse($equipo, 'el equipo fue creado exitosamente', 201);
+        return $this->successResponse($participacion, 'permiso para registrar puntajes actualizado', 200);
     }
 }

@@ -8,7 +8,8 @@ class unionJornadaRequest extends ApiFormRequest
     {
 
         return [
-            'codigoAcceso' => ['required', 'string', 'max:10'],
+            'nombre' => ['required', 'string', 'max:100'],
+            'codigoAcceso' => ['required', 'string', 'size:6', 'exists:jornada,codigoAcceso'],
         ];
     }
 
@@ -16,6 +17,8 @@ class unionJornadaRequest extends ApiFormRequest
     {
         return [
             'codigoAcceso.required' => 'El codigo de acceso es obligatorio',
+            'nombre.required' => 'El nombre es obligatorio',
+            'codigoAcceso.exists' => 'El codigo de acceso no corresponde a una jornada.',
         ];
     }
 }

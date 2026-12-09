@@ -18,6 +18,6 @@ class Usuario extends Model
 
     public function participaciones(): HasMany
     {
-        return $this->hasMany(Participacion::class, 'idParticipacion');
+        return $this->hasMany(Participacion::class, 'idUsuario');
     }
 }

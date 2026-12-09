@@ -34,6 +34,6 @@ class correccionesPuntaje extends Model
 
     public function historial(): HasOne // de uno a uno con historial
     {
-        return $this->hasOne(Historial::class, 'idHistorial');
+        return $this->hasOne(Historial::class, 'idCorreccionesPuntaje');
     }
 }

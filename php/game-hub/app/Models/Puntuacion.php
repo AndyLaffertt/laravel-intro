@@ -18,7 +18,7 @@ class Puntuacion extends Model
         'fecha',
         'idEquipo',
         'idParticipacion',
-        'idJornadaJuego',
+        'idJornadaJuegos',
     ];
 
     public function participacion(): BelongsTo
@@ -33,11 +33,11 @@ class Puntuacion extends Model
 
     public function correccionesPuntaje(): HasMany
     {
-        return $this->hasMany(correccionesPuntaje::class, 'idCorreccionesPuntaje');
+        return $this->hasMany(correccionesPuntaje::class, 'idPuntuacion');
     }
 
     public function jornadaJuego(): BelongsTo
     {
-        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuego');
+        return $this->belongsTo(JornadaJuego::class, 'idJornadaJuegos');
     }
 }
