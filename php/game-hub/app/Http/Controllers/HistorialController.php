@@ -10,15 +10,19 @@ class HistorialController extends Controller
 {
     use ApiResponse;
 
-    // 1. Ver toda la cronología de eventos de una jornada (creación, equipos, puntajes, correcciones, cierre)
-    public function porJornada(int $idJornada)
+    // get id
+    public function porJornada()
     {
-        Jornada::findOrFail($idJornada);
-
+        $idJornada = request()->route('idJornada');
+        Jornada::where('id', $idJornada);
+        /*sirve para traer las relaciones de los registros de historial, incluyendo la participacion y el usuario, la puntuacion y el equipo
+        y la correccion de puntaje si existe. Luego filtra por idJornada y ordena por fecha e id.
+        */
         $eventos = Historial::with([
-            'participacion.usuario',
-            'puntuacion.equipo',
-            'correccion',
+            'participacion.usuario', // participacion con su usuario
+            'participacion.equipo', // participacion con su equipo
+            'puntuacion.equipo', // puntuacion con su equipo
+            'correccion', // correccion de puntaje si existe
         ])
             ->where('idJornada', $idJornada)
             ->orderBy('fecha')
@@ -28,13 +32,11 @@ class HistorialController extends Controller
         return $this->successResponse($eventos, 'Historial de la jornada', 200);
     }
 
-    // 2. Ver historial general de jornadas con sus equipos y ganador (útil para espectadores y archivo)
+    // Ver historial general de jornadas con sus equipos y ganador
     public function jornadas()
     {
         $jornadas = Jornada::with([
-            'equipos' => function ($query) {
-                $query->orderByDesc('puntos');
-            },
+            'equipos',
             'equipos.participaciones.usuario',
             'seleccion.juego',
         ])

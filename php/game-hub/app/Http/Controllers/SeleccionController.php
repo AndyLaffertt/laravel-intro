@@ -6,10 +6,7 @@ use App\Models\Historial;
 use App\Models\Jornada;
 use App\Models\JornadaJuego;
 use App\Models\Juego;
-use App\Models\Participacion;
 use App\Models\Seleccion;
-use App\Models\Voto;
-use App\rol;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,62 +15,29 @@ class SeleccionController extends Controller
 {
     use ApiResponse;
 
-    private function validarOrganizador(Request $request)
-    {
-        $idJornada = $request->route('id');
-        $idParticipacion = $request->idParticipacion;
-
-        $participacion = Participacion::where('id', $idParticipacion)
-            ->where('idJornada', $idJornada)
-            ->first();
-
-        if (! $participacion) {
-            return $this->errorResponse('Participación no encontrada', 404);
-        }
-        if ($participacion->rol !== rol::ORGANIZADOR) {
-            return $this->errorResponse('No tienes permisos para realizar esta acción', 403);
-        }
-
-        return $participacion;
-    }
-
+    // usar middleware
+    // post de juegos en jornada
     public function agregarJuegos(Request $request)
     {
         $idJornada = $request->route('id');
-        $idParticipacion = $request->idParticipacion;
-
-        $request->validate([
-            'idParticipacion' => 'required|integer|exists:participaciones,id',
-            'juegos' => 'required|array|min:1',
-            'juegos.*' => 'required|integer|exists:juegos,id',
-        ]);
-
-        $organizador = $this->validarOrganizador($request);
+        $organizador = $request->attributes->get('organizador');
 
         if (! $organizador) {
-            return $this->errorResponse(
-                'Solo el organizador puede gestionar los juegos de la jornada',
-                403
-            );
+            return $this->errorResponse(null, 'Solo el organizador puede gestionar los juegos de la jornada', 403);
         }
 
         $creados = DB::transaction(function () use ($request, $idJornada, $organizador) {
             $lista = [];
+            $juegos = Juego::whereIn('id', $request->juegos)
+                ->where('disponible', true)
+                ->get();
 
-            foreach ($request->juegos as $idJuego) {
-                $juego = Juego::where('id', $idJuego)
-                    ->where('disponible', true)
-                    ->first();
-
-                if (! $juego) {
-                    continue;
-                }
-
+            foreach ($juegos as $juego) {
                 $registro = JornadaJuego::firstOrCreate([
                     'idJornada' => $idJornada,
                     'idJuego' => $juego->id,
                 ]);
-
+                // recuperar la informacion del juego relacionado para devolverlo en la respuesta
                 $lista[] = $registro->load('juego');
             }
 
@@ -90,42 +54,73 @@ class SeleccionController extends Controller
         return $this->successResponse($creados, 'Juegos agregados a la jornada', 201);
     }
 
-    public function seleccionAleatoria(Request $request)
+    public function obtenerJuegos(Request $request)
     {
-        $juegosHabilitados = Juego::where('disponible', true)->inRandomOrder()->first();
-        $jornada = Jornada::find($request->route('id'));
+        $idJornada = $request->route('id');
+        $juegos = JornadaJuego::with('juego')
+            ->where('idJornada', $idJornada)
+            ->get();
 
-        $seleccionado = Seleccion::create([
-            'idJornada' => $jornada->id,
-            'idJuego' => $juegosHabilitados->id,
-            'fecha' => now()->today(),
-            'tipo' => 'SORTEO',
-        ]);
-
-        return $this->successResponse($seleccionado, "el juego fue seleccionado fue {$juegosHabilitados->nombre}", 200);
+        return $this->successResponse($juegos, 'Juegos de la jornada obtenidos correctamente', 200);
     }
 
-    // si seleccion es voto, deberia llamar a la otra clase
-    public function seleccionSorteo()
+    /**
+     * // 2. Listar juegos candidatos y selecciones de la jornada (todos los roles)
+    public function listarPorJornada(int $idJornada)
     {
-        $juegosHabilitados[] = 0;
-        $juegosHabilitados[] = Juego::where('disponible', true);
-        $seleccion = Seleccion::create([
-            // idJornada
-            // idJuego
-            'fecha' => now()->today(),
-            'tipo' => 'VOTACION',
-        ]);
-        $voto = Voto::create([
-            // idParticipacion
-            'idSeleccion' => $seleccion->id,
-            // idJornadaJuegos
-            'abierta' => true,
-            'fechaVoto' => now()->today(),
-            'voto' => true,
-        ]);
+        $juegos = JornadaJuego::with('juego')
+            ->where('idJornada', $idJornada)
+            ->get();
 
-        // contar la cantidad de votos relacionarlo con el juego, array asociativo
+        $selecciones = Seleccion::with('juego')
+            ->where('idJornada', $idJornada)
+            ->orderByDesc('id')
+            ->get();
 
+        return $this->successResponse([
+            'juegos_candidatos' => $juegos,
+            'selecciones' => $selecciones,
+        ], 'Juegos y selecciones de la jornada', 200);
+    }
+     */
+    public function seleccionAleatoria(Request $request)
+    {
+        $organizador = $request->attributes->get('organizador');
+        $idJornada = $request->route('idJornada');
+        if (! $organizador) {
+            return $this->errorResponse('Solo el organizador puede realizar el sorteo', 403);
+        }
+
+        $candidatoGanador = JornadaJuego::with('juego')
+            ->where('idJornada', $idJornada)
+            ->inRandomOrder()
+            ->first();
+
+        if (! $candidatoGanador) {
+            return $this->errorResponse('No hay juegos asignados a esta jornada para sortear', 422);
+        }
+
+        $seleccion = DB::transaction(function () use ($idJornada, $organizador, $candidatoGanador) {
+            $jornada = Jornada::findOrFail($idJornada);
+            $jornada->update(['metodo_seleccion' => 'SORTEO']);
+
+            $seleccion = Seleccion::create([
+                'idJornada' => $idJornada,
+                'idJuego' => $candidatoGanador->idJuego,
+                'fecha' => now()->toDateString(),
+                'tipo' => 'SORTEO',
+            ]);
+
+            Historial::create([
+                'accion' => "Juego elegido por sorteo: {$candidatoGanador->juego->nombre}",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $idJornada,
+            ]);
+
+            return $seleccion->load('juego');
+        });
+
+        return $this->successResponse($seleccion, 'Juego seleccionado por sorteo', 201);
     }
 }

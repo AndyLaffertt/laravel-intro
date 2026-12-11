@@ -8,7 +8,6 @@ class crearJornadaRequest extends ApiFormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:100'],
-            'fecha' => ['nullable', 'date'],
         ];
     }
 
@@ -16,7 +15,6 @@ class crearJornadaRequest extends ApiFormRequest
     {
         return [
             'nombre.required' => 'El nombre es obligatorio',
-            'fecha.date' => 'La fecha debe ser una fecha válida',
         ];
     }
 }

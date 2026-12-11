@@ -63,18 +63,16 @@ class JornadaController extends Controller
     public function cambiarEstado(Request $request)
     {
         $idJornada = $request->route('idJornada');
-
-        $organizador = Participacion::where('id', $request->idParticipacion)
-            ->where('idJornada', $idJornada)
-            ->first();
+        // adicionar en ruta el middleware
+        $organizador = $request->attributes->get('organizador');
 
         if ($organizador->rol !== rol::ORGANIZADOR) {
-            return $this->errorResponse('Solo el organizador puede cambiar el estado', 403);
+            return $this->errorResponse(null, 'Solo el organizador puede cambiar el estado', 403);
         }
 
         $jornada = Jornada::find($idJornada);
         if (! $jornada) {
-            return $this->errorResponse('Jornada no encontrada', 404);
+            return $this->errorResponse(null, 'Jornada no encontrada', 404);
         }
 
         $jornada->update(['estado' => $request->estado]);

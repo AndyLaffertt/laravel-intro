@@ -5,11 +5,28 @@ namespace App\Http\Controllers;
 use App\Models\Juego as JuegoModel;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class JuegosController extends Controller
 {
     use ApiResponse;
 
+    #[OA\Get(
+        path: '/api/juegos',
+        operationId: 'listarJuegos',
+        tags: ['Juegos'],
+        summary: 'Listar todos los juegos',
+        description: 'Obtiene todos los juegos registrados en Game Hub.',
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Listado de juegos obtenido correctamente',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiJuegosResponse'
+                )
+            ),
+        ]
+    )]
     public function listarJuegos()
     {
         $listarJuegos = JuegoModel::all();

@@ -5,7 +5,7 @@ use App\Http\Controllers\JornadaController;
 use App\Http\Controllers\JuegosController;
 use App\Http\Controllers\ParticipanteController;
 use App\Http\Controllers\SeleccionController;
-use App\Http\Middleware\actividadParticipante;
+use App\Http\Middleware\VerificarOrganizador;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +28,7 @@ Route::prefix('juegos')->controller(JuegosController::class)
 
 // ruta personalizada con middleware
 Route::post('/unirseJornada', [ParticipanteController::class, 'unirsePorCodigo'])
-    ->middleware(actividadParticipante::class);
+    ->middleware(VerificarOrganizador::class);
 
 // rutas de JornadaController
 Route::post('/jornadas', [JornadaController::class, 'crearJornada']);

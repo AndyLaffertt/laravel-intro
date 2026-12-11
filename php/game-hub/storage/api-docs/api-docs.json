@@ -1,0 +1,100 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Game Hub API",
+        "description": "Documentación de la API REST de Game Hub",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/api/juegos": {
+            "get": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Listar todos los juegos",
+                "description": "Obtiene todos los juegos registrados en Game Hub.",
+                "operationId": "listarJuegos",
+                "responses": {
+                    "200": {
+                        "description": "Listado de juegos obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegosResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Juego": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nombre": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "example": "Ajedrez"
+                    },
+                    "descripcion": {
+                        "type": "string",
+                        "example": "Juego de estrategia"
+                    },
+                    "disponible": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "ApiJuegosResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Listado de todos los juegos"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Juego"
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Juegos",
+            "description": "Juegos"
+        }
+    ]
+}

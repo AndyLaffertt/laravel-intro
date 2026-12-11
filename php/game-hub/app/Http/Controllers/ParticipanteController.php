@@ -60,6 +60,11 @@ class ParticipanteController extends Controller
     // patch registrar puntaje
     public function cambiarPermisosRegistrarPuntaje(Request $request)
     {
+        $organizador = $request->attributes->get('organizador');
+        if ($organizador->rol !== rol::ORGANIZADOR) {
+            return $this->errorResponse(null, 'Solo el organizador puede cambiar los permisos', 403);
+        }
+        // verificar
         $idParticipante = $request->route('id');
         $participacion = Participacion::find($idParticipante);
         $participacion->update(['registrarPuntaje' => ! $participacion->registrarPuntaje]);
