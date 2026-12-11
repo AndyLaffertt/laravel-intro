@@ -16,6 +16,7 @@ class ParticipanteController extends Controller
 {
     use ApiResponse;
 
+    // post de union
     public function unirsePorCodigo(unionJornadaRequest $request)
     {
         $jornada = Jornada::where('codigoAcceso', $request->codigoAcceso)->first();
@@ -38,7 +39,7 @@ class ParticipanteController extends Controller
             ]);
             Historial::create([
                 'accion' => "{$usuario->nombre} se unió a la jornada",
-                'fecha' => now(),
+                'fecha' => now()->today(),
                 'idParticipacion' => $participacion->id,
                 'idJornada' => $jornada->id,
             ]);
@@ -47,12 +48,12 @@ class ParticipanteController extends Controller
         return $this->successResponse($participacion, 'ingreso correcto', 201);
     }
 
+    // get
     public function listarPorJornada(Request $request)
     {
         $idJornada = $request->route('idJornada');
         $participantes = Participacion::where('idJornada', $idJornada)
-            ->orderBy('created_at')
-            ->get();
+            ->orderBy('created_at')->get();
 
         return $this->successResponse($participantes, 'Listado de inscritos', 200);
     }
@@ -61,12 +62,18 @@ class ParticipanteController extends Controller
     public function cambiarPermisosRegistrarPuntaje(Request $request)
     {
         $organizador = $request->attributes->get('organizador');
+        $idJornada = $request->route('idJornada');
         if ($organizador->rol !== rol::ORGANIZADOR) {
             return $this->errorResponse(null, 'Solo el organizador puede cambiar los permisos', 403);
         }
         // verificar
-        $idParticipante = $request->route('id');
-        $participacion = Participacion::find($idParticipante);
+        $idParticipante = $request->route('idParticipante');
+        $participacion = Participacion::where('idUsuario', $idParticipante)
+            ->where('idJornada', $idJornada)
+            ->first();
+        if (! $participacion) {
+            return $this->errorResponse(null, 'el participante no esta en esta jornada', 404);
+        }
         $participacion->update(['registrarPuntaje' => ! $participacion->registrarPuntaje]);
 
         return $this->successResponse($participacion, 'permiso para registrar puntajes actualizado', 200);

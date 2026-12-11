@@ -26,21 +26,33 @@ Route::prefix('juegos')->controller(JuegosController::class)
         Route::delete('/{id}', 'eliminarJuego');
     });
 
-// ruta personalizada con middleware
-Route::post('/unirseJornada', [ParticipanteController::class, 'unirsePorCodigo'])
-    ->middleware(VerificarOrganizador::class);
+// ParticipanteController rutas
+Route::prefix('participante')->controller(ParticipanteController::class)
+    ->group(function () {
+        Route::post('/unirse', 'unirsePorCodigo');
+        Route::get('/listar/jornada/{idJornada}', 'listarPorJornada');
+        Route::patch('/{idParticipante}/jornada/{idJornada}/organizador/{idOrganizador}', 'cambiarPermisosRegistrarPuntaje')
+            ->middleware(VerificarOrganizador::class);
+    });
 
 // rutas de JornadaController
-Route::post('/jornadas', [JornadaController::class, 'crearJornada']);
-Route::patch('/jornadas/{idJornada}/estado', [JornadaController::class, 'cambiarEstado']);
+Route::prefix('jornada')->controller(JornadaController::class)
+    ->group(function () {
+        Route::post('/crear', 'crearJornada');
+        Route::patch('/{idJornada}/cambiar-estado/{idOrganizador}', 'cambiarEstado')
+            ->middleware(VerificarOrganizador::class);
+    });
 
-// rutas de participanteController
-Route::post('/jornadas/unirse', [ParticipanteController::class, 'unirsePorCodigo']);
-Route::get('/jornadas/{idJornada}/participantes', [ParticipanteController::class, 'listarPorJornada']);
-Route::patch('/participantes/{id}/permiso-puntaje', [ParticipanteController::class, 'cambiarPermisosRegistrarPuntaje']);
-
-// seleccion controller
-Route::get('/seleccion/{id}', [SeleccionController::class, 'seleccionAleatoria']);
+// rutas de SeleccionController
+Route::prefix('seleccion')->controller(SeleccionController::class)
+    ->group(function () {
+        Route::post('/{idJornada}/organizador/{idOrganizador}', 'agregarJuegos')
+            ->middleware(VerificarOrganizador::class);
+        Route::get('/obtener-juegos/{idJornada}', 'obtenerJuegos');
+        Route::post('aleatoria/{idJornada}/organizador/{idOrganizador}/', 'seleccionAleatoria')
+            ->middleware(VerificarOrganizador::class);
+        Route::post('votacion/{idJornada}/voto/{idParticipante}', 'seleccionVotacion');
+    });
 
 // equipo controller
 Route::post('/equipo-jornada/{id}', [EquipoController::class, 'crearEquipo']);

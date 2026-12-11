@@ -18,7 +18,8 @@ class JornadaController extends Controller
 {
     use ApiResponse;
 
-    public function codigoAcceso(): string
+    // solo existe en esta clase, genera el codigo alfa numerico
+    private function codigoAcceso(): string
     {
         do {
             $codigo = Str::random(6);
@@ -27,11 +28,12 @@ class JornadaController extends Controller
         return $codigo;
     }
 
+    // nombre obligatorio, es un post
     public function crearJornada(crearJornadaRequest $request)
     {
         $participacion = DB::transaction(function () use ($request) {
             $usuario = Usuario::create([
-                'nombre' => trim($request->nombre) ?? 'Anonimo',
+                'nombre' => trim($request->nombre),
             ]);
 
             $jornada = Jornada::create([
@@ -60,10 +62,10 @@ class JornadaController extends Controller
         return $this->successResponse($participacion, 'Jornada y organizador creados', 201);
     }
 
+    // patch para cambiar el estado de la jornada, lo hace el orrganizador
     public function cambiarEstado(Request $request)
     {
         $idJornada = $request->route('idJornada');
-        // adicionar en ruta el middleware
         $organizador = $request->attributes->get('organizador');
 
         if ($organizador->rol !== rol::ORGANIZADOR) {
