@@ -16,11 +16,10 @@ return new class extends Migration
             $table->foreignId('idParticipacion')->constrained('participaciones')->restrictOnDelete();
             $table->foreignId('idSeleccion')->constrained('seleccion')->restrictOnDelete();
             $table->foreignId('idJornadaJuegos')->constrained('jornadaJuegos')->restrictOnDelete();
-            $table->boolean('abierta');
             $table->date('fechaVoto');
-            $table->boolean('voto'); // true=si, false=no
             $table->timestamps();
             $table->softDeletes();
+            $table->unique(['idParticipacion', 'idSeleccion']);
         });
     }
 

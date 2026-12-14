@@ -107,15 +107,66 @@ class SeleccionController extends Controller
         return $this->successResponse($eleccion, 'Juego seleccionado por sorteo', 201);
     }
 
-    // post
-    // NO FUNCIONAAAAAAA REVISAAAARRRRR
+    // post de crear seleccion de votacion -organizador
+    public function iniciarVotacion(Request $request)
+    {
+        $organizador = $request->attributes->get('organizador');
+        $idJornada = $request->route('idJornada');
+        if (! $organizador) {
+            return $this->errorResponse(null, 'Solo el organizador puede iniciar la votacion', 403);
+        }
+
+        $jornada = Jornada::where('id', $idJornada);
+        $juegosHabilitados = JornadaJuego::where('idJornada', $idJornada)->exists();
+        if (! $juegosHabilitados) {
+            return $this->errorResponse(null, 'No hay juegos habilitados para la votacion', 400);
+        }
+        $jornada->update(['metodo_seleccion' => 'VOTACION']);
+        $seleccion = DB::transaction(function () use ($idJornada, $organizador) {
+            $jornada = Jornada::where('id', $idJornada);
+            $jornada->update([
+                'metodo_seleccion' => 'VOTACION',
+            ]);
+
+            $seleccion = Seleccion::create([
+                'idJornada' => $idJornada,
+                'idJuego' => null,
+                'tipo' => 'VOTACION',
+                'estado' => true,
+                'fecha' => now(),
+            ]);
+            Historial::create([
+                'accion' => 'Se inicio la votacion de juegos',
+                'fecha' => now()->today(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $idJornada,
+            ]);
+
+            return $seleccion;
+        });
+
+        return $this->successResponse($seleccion, 'Votacion iniciada correctamente', 201);
+    }
+
+    // post de votacion
     public function seleccionVotacion(Request $request)
     {
         $idJornada = $request->route('idJornada');
         $idParticipante = $request->route('idParticipante');
         $participa = Participacion::where('idUsuario', $idParticipante)
             ->where('idJornada', $idJornada)
-            ->get(); // error con el get
+            ->first();
+        $seleccion = Seleccion::where('idJornada', $idJornada)
+            ->where('tipo', 'VOTACION')
+            ->where('estado', true)
+            ->first();
+        $yaVoto = Voto::where('idParticipacion', $participa->id)
+            ->where('idSeleccion', $seleccion->id)
+            ->exists();
+        if ($yaVoto) {
+            return $this->errorResponse(null, 'el participante ya ha votado', 400);
+        }
+        // juegos habilitado
         $eleccion = JornadaJuego::with('juego')
             ->where('idJornada', $idJornada)
             ->get();
@@ -124,33 +175,27 @@ class SeleccionController extends Controller
             return $this->errorResponse(null, 'solo puede votar por un juego', 400);
         }
         $flag = false;
-        foreach ($eleccion as $eleccion) {
-            if ($voto === ($eleccion->idJuego)) {
+        foreach ($eleccion as $jornadaJuego) {
+            if ($voto === ($jornadaJuego->idJuego)) {
                 $flag = true;
-                $votos = DB::transaction(function () use ($idJornada, $participa, $eleccion) {
-                    $seleccion = Seleccion::create([
-                        'idJornada' => $idJornada,
-                        'idJuego' => $eleccion->idJuego,
-                        'fecha' => now()->today(),
-                        'tipo' => 'VOTACION',
-                    ]);
-                    Voto::create([ // y en esta linea
+                $votos = DB::transaction(function () use ($idJornada, $participa, $seleccion, $jornadaJuego) {
+                    $voto = Voto::create([ // y en esta linea
                         'idParticipacion' => $participa->id,
                         'idSeleccion' => $seleccion->id,
-                        'idJornadaJuegos' => $eleccion->id,
-                        'abierta' => true,
+                        'idJornadaJuegos' => $jornadaJuego->id,
                         'fechaVoto' => now()->today(),
-                        'voto' => true,
                     ]);
                     Historial::create([
-                        'accion' => "Juego elegido por votacion: {$eleccion->juego->nombre}",
+                        'accion' => "Juego elegido por votacion: {$jornadaJuego->juego->nombre}",
                         'fecha' => now()->today(),
                         'idParticipacion' => $participa->id,
                         'idJornada' => $idJornada,
                     ]);
+
+                    return $voto;
                 });
 
-                return $this->successResponse($votos, 'Juego seleccionado por votacion', 201);
+                return $this->successResponse($votos, 'voto registrado', 201);
             }
         }
         if (! $flag) {

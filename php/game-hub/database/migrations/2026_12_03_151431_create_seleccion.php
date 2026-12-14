@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('idJuego')->nullable()->constrained('juegos')->restrictOnDelete(); // inicialmente vacio
             $table->date('fecha');
             $table->string('tipo', 15); // sorteo o votacion
+            $table->boolean('estado')->default(false); // true=abierta, false=cerrada
             $table->timestamps();
             $table->softDeletes();
         });

@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\crearEquipoRequest;
 use App\Models\Equipos;
+use App\Models\Historial;
 use App\Models\Jornada;
+use App\Models\Participacion;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EquipoController extends Controller
 {
@@ -16,12 +19,23 @@ class EquipoController extends Controller
     {
         $jornada = Jornada::find($request->route('id'));
         $nombre = $request->nombre;
-        $equipo = Equipos::create([
-            'nombre' => $nombre,
-            'idJornada' => $jornada->id,
-            'puntos' => 0,
-            'ganador' => false,
-        ]);
+        $organizador = $request->attributes->get('organizador');
+        $equipo = DB::transaction(function () use ($nombre, $jornada, $organizador) {
+            $equipo = Equipos::create([
+                'nombre' => $nombre,
+                'idJornada' => $jornada->id,
+                'puntos' => 0,
+                'ganador' => false,
+            ]);
+            Historial::create([
+                'accion' => "Equipo '{$equipo->nombre}' creado",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $jornada->id,
+            ]);
+
+            return $equipo;
+        });
 
         return $this->successResponse($equipo, 'equipo creado', 201);
     }
@@ -48,5 +62,72 @@ class EquipoController extends Controller
         $equipo->delete();
 
         return $this->successResponse($equipo, 'eliminado correctamente', 200);
+    }
+    // patch de idequipo en participante
+
+    public function asginacionManual(Request $request)
+    {
+        $idEquipo = $request->route('id');
+        $idParticipante = $request->route('idParticipante');
+        $equipo = Equipos::find($idEquipo);
+        $organizador = $request->attributes->get('organizador');
+        if (! $organizador) {
+            return $this->errorResponse(null, 'el organizador gestiona los equipos', 403);
+        }
+        DB::transaction(function () use ($equipo, $organizador, $idParticipante) {
+            Participacion::where('idJornada', $equipo->idJornada)
+                ->where('id', $idParticipante)
+                ->update(['idEquipo' => $equipo->id]);
+            Historial::create([
+                'accion' => 'participante asignado a equipo',
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $equipo->idJornada,
+            ]);
+        });
+
+        return $this->successResponse($equipo, 'participante asignado a equipo', 200);
+    }
+
+    public function equiposAleatorios(Request $request)
+    {
+        $idJornada = $request->route('id');
+        $cantidadEquipos = $request->json('cantidad de equipos');
+        $participantes = Participacion::where('idJornada', $idJornada)->get();
+        if ($cantidadEquipos > $participantes->count()) {
+            return $this->errorResponse(null, 'la cantidad de equipos no puede ser mayor a la cantidad de participantes', 400);
+        }
+        $participantes = $participantes->shuffle();
+        $organizador = $request->attributes->get('organizador');
+        if (! $organizador) {
+            return $this->errorResponse(null, 'el organizador gestiona los equipos', 403);
+        }
+        $grupos = $participantes->split($cantidadEquipos);
+        $equipos = DB::transaction(function () use ($grupos, $idJornada, $organizador) {
+            $equiposCreados = [];
+            foreach ($grupos as $index => $valor) {
+                $equipo = Equipos::create([
+                    'nombre' => 'Equipo '.($index + 1), // el equipo ya tiene nombre porq se creo antes
+                    'idJornada' => $idJornada,
+                    'puntos' => 0,
+                    'ganador' => false,
+                ]);
+                foreach ($valor as $participante) {
+                    $participante->where('id', $participante->id)
+                        ->update(['idEquipo' => $equipo->id]);
+                }
+                $equiposCreados[] = $equipo;
+            }
+            Historial::create([
+                'accion' => "Equipo '{$equipo->nombre}' creado",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $idJornada,
+            ]);
+
+            return $equiposCreados;
+        });
+
+        return $this->successResponse($equipos, 'equipos creados aleatoriamente', 201);
     }
 }
