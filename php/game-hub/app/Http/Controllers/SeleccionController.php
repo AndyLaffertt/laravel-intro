@@ -117,11 +117,13 @@ class SeleccionController extends Controller
         }
 
         $jornada = Jornada::where('id', $idJornada);
-        $juegosHabilitados = JornadaJuego::where('idJornada', $idJornada)->exists();
+        $juegosHabilitados = JornadaJuego::where('idJornada', $idJornada)
+                ->exists();
+
         if (! $juegosHabilitados) {
             return $this->errorResponse(null, 'No hay juegos habilitados para la votacion', 400);
         }
-        $jornada->update(['metodo_seleccion' => 'VOTACION']);
+
         $seleccion = DB::transaction(function () use ($idJornada, $organizador) {
             $jornada = Jornada::where('id', $idJornada);
             $jornada->update([
@@ -201,6 +203,59 @@ class SeleccionController extends Controller
         if (! $flag) {
             return $this->errorResponse(null, 'se debe votar por un juego habilitado', 400);
         }
+    }
 
+public function cerrarVotacion(Request $request)
+    {
+        $organizador = $request->attributes->get('organizador');
+        $idSeleccion = $request->route('idSeleccion');
+        $seleccion = Seleccion::find($idSeleccion);
+
+        if (! $seleccion) {
+            return $this->errorResponse(null, 'Selección no encontrada', 404);
+        }
+
+        $conteo = Voto::select('idJornadaJuegos', DB::raw('COUNT(*) as total_votos'))
+            ->where('idSeleccion', $seleccion->id)
+            ->where('voto', true)
+            ->groupBy('idJornadaJuegos')
+            ->orderByDesc('total_votos')
+            ->get();
+
+        if ($conteo->isEmpty()) {
+            return $this->errorResponse('No se registró ningún voto todavía', 422);
+        }
+
+        // Si hay empate en el primer lugar, se desempata aleatoriamente entre los empatados
+        $maxVotos = $conteo->first()->total_votos;
+        $empatados = $conteo->where('total_votos', $maxVotos);
+        $ganadorIdJornadaJuego = $empatados->random()->idJornadaJuegos;
+
+        $jornadaJuegoGanador = JornadaJuego::with('juego')->findOrFail($ganadorIdJornadaJuego);
+
+        $resultado = DB::transaction(function () use ($seleccion, $organizador, $jornadaJuegoGanador, $conteo, $empatados) {
+            Voto::where('idSeleccion', $seleccion->id)->update(['abierta' => false]);
+
+            $seleccion->update([
+                'idJuego' => $jornadaJuegoGanador->idJuego,
+            ]);
+
+            $notaEmpate = $empatados->count() > 1 ? ' (definido por desempate aleatorio)' : '';
+
+            Historial::create([
+                'accion' => "Votación cerrada. Juego ganador: {$jornadaJuegoGanador->juego->nombre}{$notaEmpate}",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $seleccion->idJornada,
+            ]);
+
+            return [
+                'seleccion' => $seleccion->load('juego'),
+                'desempate_aleatorio' => $empatados->count() > 1,
+                'resultados_votacion' => $conteo,
+            ];
+        });
+
+        return $this->successResponse($resultado, 'Votación finalizada y juego seleccionado', 200);
     }
 }

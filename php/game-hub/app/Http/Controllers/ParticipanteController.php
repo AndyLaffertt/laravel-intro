@@ -24,7 +24,7 @@ class ParticipanteController extends Controller
         if (! $jornada) {
             return $this->errorResponse('Código de jornada no válido', 404);
         }
-
+        
         $participacion = DB::transaction(function () use ($request, $jornada) {
             $usuario = Usuario::create([
                 'nombre' => trim($request->nombre),

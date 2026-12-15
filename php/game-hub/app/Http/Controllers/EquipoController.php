@@ -42,12 +42,12 @@ class EquipoController extends Controller
 
     public function actualizarNombre(crearEquipoRequest $request)
     {
-        $idJornada = $request->route('id');
-        $nombre = $request->json('nombre');
-        $equipo = Equipos::where('idJornada', $idJornada);
-        if (empty($equipo)) {
-            return $this->errorResponse($equipo, 'no se encontro equipo', 404);
+        $idEquipo = $request->route('id');
+        $equipo = Equipos::find($idEquipo);
+        if (! $equipo) {
+            return $this->errorResponse(null, 'no se encontro equipo', 404);
         }
+        $nombre = $request->json('nombre');
         $equipo->update([
             'nombre' => $nombre,
         ]);
@@ -58,8 +58,19 @@ class EquipoController extends Controller
     public function eliminarEquipo(Request $request)
     {
         $idEquipo = $request->route('id');
+        $organizador = $request->attributes->get('organizador');
         $equipo = Equipos::find($idEquipo);
-        $equipo->delete();
+        DB::transaction(function () use ($equipo, $organizador) {
+
+            Historial::create([
+                'accion' => "Equipo '{$equipo->nombre}' eliminado",
+                'fecha' => now(),
+                'idParticipacion' => $organizador->id,
+                'idJornada' => $equipo->idJornada,
+            ]);
+
+            $equipo->delete();
+        });
 
         return $this->successResponse($equipo, 'eliminado correctamente', 200);
     }
@@ -92,22 +103,24 @@ class EquipoController extends Controller
     public function equiposAleatorios(Request $request)
     {
         $idJornada = $request->route('id');
+        $nombres = $request->json('nombres');
         $cantidadEquipos = $request->json('cantidad de equipos');
-        $participantes = Participacion::where('idJornada', $idJornada)->get();
+        $participantes = Participacion::where('idJornada', $idJornada)
+            ->inRandomOrder()
+            ->get();
         if ($cantidadEquipos > $participantes->count()) {
             return $this->errorResponse(null, 'la cantidad de equipos no puede ser mayor a la cantidad de participantes', 400);
         }
-        $participantes = $participantes->shuffle();
         $organizador = $request->attributes->get('organizador');
         if (! $organizador) {
             return $this->errorResponse(null, 'el organizador gestiona los equipos', 403);
         }
         $grupos = $participantes->split($cantidadEquipos);
-        $equipos = DB::transaction(function () use ($grupos, $idJornada, $organizador) {
+        $equipos = DB::transaction(function () use ($grupos, $idJornada, $organizador, $nombres) {
             $equiposCreados = [];
             foreach ($grupos as $index => $valor) {
                 $equipo = Equipos::create([
-                    'nombre' => 'Equipo '.($index + 1), // el equipo ya tiene nombre porq se creo antes
+                    'nombre' => $nombres[$index] ?? 'Equipo '.($index + 1), 
                     'idJornada' => $idJornada,
                     'puntos' => 0,
                     'ganador' => false,
