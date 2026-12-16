@@ -116,7 +116,6 @@ class SeleccionController extends Controller
             return $this->errorResponse(null, 'Solo el organizador puede iniciar la votacion', 403);
         }
 
-        $jornada = Jornada::where('id', $idJornada);
         $juegosHabilitados = JornadaJuego::where('idJornada', $idJornada)
             ->exists();
 
@@ -181,7 +180,7 @@ class SeleccionController extends Controller
             if ($voto === ($jornadaJuego->idJuego)) {
                 $flag = true;
                 $votos = DB::transaction(function () use ($idJornada, $participa, $seleccion, $jornadaJuego) {
-                    $voto = Voto::create([ // y en esta linea
+                    $voto = Voto::create([
                         'idParticipacion' => $participa->id,
                         'idSeleccion' => $seleccion->id,
                         'idJornadaJuegos' => $jornadaJuego->id,

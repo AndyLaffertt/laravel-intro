@@ -42,7 +42,7 @@ class EquipoController extends Controller
 
     public function actualizarNombre(crearEquipoRequest $request)
     {
-        $idEquipo = $request->route('id');
+        $idEquipo = $request->route('idEquipo');
         $equipo = Equipos::find($idEquipo);
         if (! $equipo) {
             return $this->errorResponse(null, 'no se encontro equipo', 404);
@@ -57,7 +57,7 @@ class EquipoController extends Controller
 
     public function eliminarEquipo(Request $request)
     {
-        $idEquipo = $request->route('id');
+        $idEquipo = $request->route('idEquipo');
         $organizador = $request->attributes->get('organizador');
         $equipo = Equipos::find($idEquipo);
         DB::transaction(function () use ($equipo, $organizador) {
@@ -100,6 +100,7 @@ class EquipoController extends Controller
         return $this->successResponse($equipo, 'participante asignado a equipo', 200);
     }
 
+    // post
     public function equiposAleatorios(Request $request)
     {
         $idJornada = $request->route('id');
@@ -120,7 +121,7 @@ class EquipoController extends Controller
             $equiposCreados = [];
             foreach ($grupos as $index => $valor) {
                 $equipo = Equipos::create([
-                    'nombre' => $nombres[$index] ?? 'Equipo '.($index + 1), 
+                    'nombre' => $nombres[$index] ?? 'Equipo '.($index + 1),
                     'idJornada' => $idJornada,
                     'puntos' => 0,
                     'ganador' => false,

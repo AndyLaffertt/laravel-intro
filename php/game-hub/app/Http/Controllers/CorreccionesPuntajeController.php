@@ -6,6 +6,7 @@ use App\estadoJornada;
 use App\Models\correccionesPuntaje;
 use App\Models\Equipos;
 use App\Models\Historial;
+use App\Models\Participacion;
 use App\Models\Puntuacion;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -17,10 +18,10 @@ class CorreccionesPuntajeController extends Controller
 
     public function crearCorreccionPuntaje(Request $request)
     {
-        $idParticipante=$request->json('idParticipacion');
-        $participante= Participacion::find($idParticipante);
-        
-        if($participante->registrarPuntaje === false){
+        $idParticipante = $request->json('idParticipacion');
+        $participante = Participacion::find($idParticipante);
+
+        if ($participante->registrarPuntaje === false) {
             return $this->errorResponse(null, 'El participante no tiene permisos para registrar puntaje', 403);
         }
 
@@ -50,10 +51,10 @@ class CorreccionesPuntajeController extends Controller
             ]);
 
             $puntuacion->update(['puntuacion' => $nuevoPuntaje]);
-            if($diferencia>0){
+            if ($diferencia > 0) {
                 $puntuacion->equipo->increment('puntos', $diferencia);
             }
-            if($diferencia<0){
+            if ($diferencia < 0) {
                 $puntuacion->equipo->decrement('puntos', abs($diferencia));
             }
             $puntuacion->equipo->increment('puntos', $diferencia);
