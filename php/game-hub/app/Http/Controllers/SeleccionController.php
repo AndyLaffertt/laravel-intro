@@ -118,7 +118,7 @@ class SeleccionController extends Controller
 
         $jornada = Jornada::where('id', $idJornada);
         $juegosHabilitados = JornadaJuego::where('idJornada', $idJornada)
-                ->exists();
+            ->exists();
 
         if (! $juegosHabilitados) {
             return $this->errorResponse(null, 'No hay juegos habilitados para la votacion', 400);
@@ -205,7 +205,7 @@ class SeleccionController extends Controller
         }
     }
 
-public function cerrarVotacion(Request $request)
+    public function cerrarVotacion(Request $request)
     {
         $organizador = $request->attributes->get('organizador');
         $idSeleccion = $request->route('idSeleccion');
@@ -214,16 +214,15 @@ public function cerrarVotacion(Request $request)
         if (! $seleccion) {
             return $this->errorResponse(null, 'Selección no encontrada', 404);
         }
-
+        // interpretar count
         $conteo = Voto::select('idJornadaJuegos', DB::raw('COUNT(*) as total_votos'))
             ->where('idSeleccion', $seleccion->id)
-            ->where('voto', true)
             ->groupBy('idJornadaJuegos')
             ->orderByDesc('total_votos')
             ->get();
 
         if ($conteo->isEmpty()) {
-            return $this->errorResponse('No se registró ningún voto todavía', 422);
+            return $this->errorResponse(null, 'No se registró ningún voto todavía', 422);
         }
 
         // Si hay empate en el primer lugar, se desempata aleatoriamente entre los empatados
@@ -234,10 +233,10 @@ public function cerrarVotacion(Request $request)
         $jornadaJuegoGanador = JornadaJuego::with('juego')->findOrFail($ganadorIdJornadaJuego);
 
         $resultado = DB::transaction(function () use ($seleccion, $organizador, $jornadaJuegoGanador, $conteo, $empatados) {
-            Voto::where('idSeleccion', $seleccion->id)->update(['abierta' => false]);
 
             $seleccion->update([
                 'idJuego' => $jornadaJuegoGanador->idJuego,
+                'estado' => false,
             ]);
 
             $notaEmpate = $empatados->count() > 1 ? ' (definido por desempate aleatorio)' : '';

@@ -18,48 +18,47 @@ class PuntajeController extends Controller
 {
     use ApiResponse;
 
-    // Verifica que el participante pertenezca a la jornada y tenga permiso de registrar puntos
-    private function validarPermiso(Request $request)
+    // Verifica si la jornada ya cerró y bloqueó el marcador
+    private function jornadaBloqueada(Jornada $jornada): bool
     {
-        $idParticipacion= $request->route('idParticipacion');
-        $idJornada= $request->route('idJornada');
+        return $jornada->estado === estadoJornada::FINALIZADA;
+    }
+
+    // Verifica que el participante pertenezca a la jornada y tenga permiso de registrar puntos
+    private function validarPermiso($idJornada, $idParticipacion)
+    {
         $participacion = Participacion::where('idUsuario', $idParticipacion)
             ->where('idJornada', $idJornada)
             ->first();
 
         if (! $participacion) {
-            return $this->errorResponse(null, 'Participante no encontrado', 404);
+            // null para que sirva en las validaciones posteriores
+            return null;
         }
 
         if ($participacion->rol === rol::ESPECTADOR || ! $participacion->registrarPuntaje) {
-            return $this->errorResponse(null, 'Participante sin permisos', 403);;
+            return null;
         }
 
         return $participacion;
     }
 
     // Asigna el rango de bolas a cada equipo (excluyendo la bola blanca)
-    private function repartirBolas(Request $request)
+    private function repartirBolas($equipos, int $totalBolas, bool $sobrantes): array
     {
-        $idJornada = $request->route('idJornadaJuego');
-        $jj = JornadaJuego::find($idJornada);
-        $equipos = Equipos::where('idJornada', $idJornada)
-            ->orderBy('id')
-            ->get();
-
-        $totalBolas = $request->json('totalBolas');
-        $sobrantes = $request->json('sobrantes'); //true si se reparten las bolas sobrantes a los primeros equipos, false si se ignoran
-
         $cantidadEquipos = $equipos->count();
-        //dividir las bolas entre los equipos y si sobran, asignarlas a los primeros equipos
+        // divide las bolas entre los equipos
         $bolasPorEquipo = intdiv($totalBolas, $cantidadEquipos);
+        // mod para los sobrantes
         $bolasSobrantes = $totalBolas % $cantidadEquipos;
         $numeroBola = 1;
         $rangos = [];
 
+        $distribuir = ($sobrantes === true || $sobrantes === 'DISTRIBUIR');
+
         foreach ($equipos as $indice => $equipo) {
             $cantidad = $bolasPorEquipo;
-            if ($sobrantes === true && $indice < $bolasSobrantes) {
+            if ($distribuir && $indice < $bolasSobrantes) {
                 $cantidad++;
             }
 
@@ -86,10 +85,10 @@ class PuntajeController extends Controller
         $equipos = Equipos::where('idJornada', $idJornada)
             ->orderByDesc('puntos')
             ->get();
-/*
-        Muestra el marcador de la jornada, incluyendo los equipos y sus puntuaciones.
-        extrae solo la columna del id de los equipoS
-*/
+        /*
+                Muestra el marcador de la jornada, incluyendo los equipos y sus puntuaciones.
+                extrae solo la columna del id de los equipoS
+        */
         $puntuaciones = Puntuacion::whereIn('idEquipo', $equipos->pluck('id'))
             ->orderByDesc('id')
             ->get();
@@ -97,7 +96,7 @@ class PuntajeController extends Controller
         $respuesta = ['estado_jornada' => $jornada->estado,
             'bloqueado' => $this->jornadaBloqueada($jornada),
             'equipos' => $equipos,
-            'puntuaciones' => $puntuaciones,];
+            'puntuaciones' => $puntuaciones, ];
 
         return $this->successResponse($respuesta, 'Marcador obtenido correctamente', 200);
     }
@@ -117,7 +116,7 @@ class PuntajeController extends Controller
             ->orderByDesc('puntos')
             ->get();
 
-        if (! $equipos) {
+        if ($equipos->isEmpty()) {
             return $this->errorResponse(null, 'No hay equipos en esta jornada', 400);
         }
 
@@ -136,6 +135,11 @@ class PuntajeController extends Controller
                 'idParticipacion' => $organizador->id,
                 'idJornada' => $jornada->id,
             ]);
+
+            return [
+                'ganador' => $ganador,
+                'equipos' => $equipos,
+            ];
         });
 
         return $this->successResponse($resultado, 'Jornada finalizada y ganador publicado', 200);
@@ -175,7 +179,7 @@ class PuntajeController extends Controller
         $puntuacion = DB::transaction(function () use ($puntos, $jj, $equipo, $autorizado) {
             $puntuacion = Puntuacion::create([
                 'puntuacion' => $puntos,
-                'fecha' => now()->toDateString(),
+                'fecha' => now(),
                 'idEquipo' => $equipo->id,
                 'idParticipacion' => $autorizado->id,
                 'idJornadaJuegos' => $jj->id,
@@ -191,14 +195,14 @@ class PuntajeController extends Controller
                 'idPuntuacion' => $puntuacion->id,
             ]);
 
-            return $puntuacion->load('equipo');
+            return $puntuacion;
         });
 
         return $this->successResponse($puntuacion, 'Puntaje registrado correctamente', 201);
     }
 
-
-    // GET: genera la tabla de celdas ⬛ / ⬜ y lista los partidos
+    // GET
+    // generar tablero de canchitas para todos los equipos de la jornada
     public function tableroCanchitas(Request $request)
     {
         $idJornadaJuego = $request->route('idJornadaJuego');
@@ -208,102 +212,29 @@ class PuntajeController extends Controller
             return $this->errorResponse(null, 'Juego de jornada no encontrado', 404);
         }
 
-        $equipos = Equipos::where('idJornada', $jj->idJornada)->orderBy('id')->get();
-        $cantidadEquipos = $equipos->count();
-
-        if ($cantidadEquipos < 2) {
-            return $this->errorResponse(null, 'Se necesitan al menos 2 equipos para Canchitas', 400);
-        }
-
-        // Leemos los partidos ya jugados usando explode('|', accion)
-        $eventos = Historial::with('puntuacion')
-            ->where('idJornada', $jj->idJornada)
-            ->where('accion', 'like', "CANCHITAS|{$jj->id}|%")
+        $equipos = Equipos::where('idJornada', $jj->idJornada)
+            ->orderBy('id')
             ->get();
 
-        $jugados = [];
-        foreach ($eventos as $evento) {
-            // Si el organizador corrigió el puntaje a 0, el partido vuelve a estar pendiente
-            if (! $evento->puntuacion || (float) $evento->puntuacion->puntuacion <= 0) {
-                continue;
-            }
-            $partes = explode('|', $evento->accion);
-            $clave = "{$partes[2]}-{$partes[3]}";
-            $jugados[$clave] = [
-                'idPuntuacion' => $evento->idPuntuacion,
-                'idEquipoGanador' => $evento->puntuacion->idEquipo,
-            ];
+        if ($equipos->count() < 2) {
+            return $this->errorResponse(null, 'Se necesitan al menos 2 equipos', 400);
         }
 
-        $matriz = [];
-        $partidos = [];
-        $numero = 1;
+        $enfrentamientos = [];
 
-        for ($i = 0; $i < $cantidadEquipos; $i++) {
-            $fila = [];
-            for ($j = 0; $j < $cantidadEquipos; $j++) {
-                if ($j <= $i) {
-                    $fila[] = ['celda' => '⬛', 'estado' => 'NO_APLICA'];
-                } else {
-                    $local = $equipos[$i];
-                    $visitante = $equipos[$j];
-                    $clave = "{$local->id}-{$visitante->id}";
-                    $info = $jugados[$clave] ?? null;
+        for ($i = 0; $i < $equipos->count(); $i++) {
+            for ($j = $i + 1; $j < $equipos->count(); $j++) {
 
-                    $fila[] = [
-                        'celda' => '⬜',
-                        'estado' => $info ? 'FINALIZADO' : 'PENDIENTE',
-                    ];
-
-                    $partidos[] = [
-                        'numero' => $numero++,
-                        'idEquipoLocal' => $local->id,
-                        'equipoLocal' => $local->nombre,
-                        'idEquipoVisitante' => $visitante->id,
-                        'equipoVisitante' => $visitante->nombre,
-                        'estado' => $info ? 'FINALIZADO' : 'PENDIENTE',
-                        'idEquipoGanador' => $info['idEquipoGanador'] ?? null,
-                        'idPuntuacion' => $info['idPuntuacion'] ?? null,
-                    ];
-                }
-            }
-            $matriz[] = [
-                'equipo' => $equipos[$i]->nombre,
-                'fila' => $fila,
-            ];
-        }
-
-        // Revisar si todos los partidos terminaron y hay empate en el primer lugar
-        $hayPendientes = false;
-        foreach ($partidos as $partido) {
-            if ($partido['estado'] === 'PENDIENTE') {
-                $hayPendientes = true;
-                break;
-            }
-        }
-
-        $requiereDesempate = false;
-        $partidoExtra = null;
-
-        if (! $hayPendientes) {
-            $ordenados = $equipos->sortByDesc('puntos')->values();
-            if ($ordenados[0]->puntos === $ordenados[1]->puntos) {
-                $requiereDesempate = true;
-                $partidoExtra = [
-                    'idEquipoLocal' => $ordenados[0]->id,
-                    'equipoLocal' => $ordenados[0]->nombre,
-                    'idEquipoVisitante' => $ordenados[1]->id,
-                    'equipoVisitante' => $ordenados[1]->nombre,
+                $enfrentamientos[] = [
+                    'idEquipoLocal' => $equipos[$i]->id,
+                    'equipoLocal' => $equipos[$i]->nombre,
+                    'idEquipoVisitante' => $equipos[$j]->id,
+                    'equipoVisitante' => $equipos[$j]->nombre,
                 ];
             }
         }
 
-        return $this->successResponse([
-            'matriz' => $matriz,
-            'partidos' => $partidos,
-            'requiere_desempate' => $requiereDesempate,
-            'partido_extra' => $partidoExtra,
-        ], 'Tablero de Canchitas obtenido', 200);
+        return $this->successResponse($enfrentamientos, 'Enfrentamientos obtenidos correctamente', 200);
     }
 
     // POST: registra el equipo ganador de un partido (suma 1 partido ganado)
@@ -338,14 +269,30 @@ class PuntajeController extends Controller
         if ($idGanador !== $idLocal && $idGanador !== $idVisitante) {
             return $this->errorResponse(null, 'El ganador debe ser uno de los dos equipos del partido', 400);
         }
+        $equipos = Equipos::where('idJornada', $jj->idJornada)
+            ->whereIn('id', [$idLocal, $idVisitante])
+            ->get();
 
+        if ($equipos->count() !== 2) {
+            return $this->errorResponse(null, 'Los equipos no pertenecen a esta jornada', 400);
+        }
+        $equipoLocal = $equipos->firstWhere('id', $idLocal);
+        $equipoVisitante = $equipos->firstWhere('id', $idVisitante);
+
+        if ($idGanador === $idLocal) {
+            $equipoContrario = $equipoVisitante;
+        } else {
+            $equipoContrario = $equipoLocal;
+        }
+        $ganador = $equipos->firstWhere('id', $idGanador);
+        /**ordenar los id para identificar el enfrentamiento sin importar el orden */
         $id1 = min($idLocal, $idVisitante);
         $id2 = max($idLocal, $idVisitante);
 
         if (! $esDesempate) {
             $eventos = Historial::with('puntuacion')
                 ->where('idJornada', $jj->idJornada)
-                ->where('accion', 'like', "CANCHITAS|{$jj->id}|{$id1}|{$id2}|%")
+                ->where('accion', 'like', "CANCHITAS: Partido entre equipo {$id1} y equipo {$id2}.%")
                 ->get();
 
             foreach ($eventos as $ev) {
@@ -363,31 +310,36 @@ class PuntajeController extends Controller
         $puntuacion = DB::transaction(function () use ($jj, $ganador, $autorizado, $id1, $id2, $esDesempate) {
             $puntuacion = Puntuacion::create([
                 'puntuacion' => 1,
-                'fecha' => now()->toDateString(),
+                'fecha' => now(),
                 'idEquipo' => $ganador->id,
                 'idParticipacion' => $autorizado->id,
                 'idJornadaJuegos' => $jj->id,
             ]);
 
             $ganador->increment('puntos', 1);
-
-            $prefijo = $esDesempate ? 'CANCHITAS_EXTRA' : 'CANCHITAS';
+            if ($esDesempate) {
+                $tipoPartido = 'DE DESEMPATE';
+            }
+            if (! isset($tipoPartido)) {
+                $tipoPartido = 'NORMAL';
+            }
 
             Historial::create([
-                'accion' => "{$prefijo}|{$jj->id}|{$id1}|{$id2}|Ganador: {$ganador->nombre}",
+                'accion' => "CANCHITAS: Partido {$tipoPartido} entre equipo {$id1} y equipo {$id2}. ",
                 'fecha' => now(),
                 'idParticipacion' => $autorizado->id,
                 'idJornada' => $jj->idJornada,
                 'idPuntuacion' => $puntuacion->id,
             ]);
 
-            return $puntuacion->load('equipo');
+            return $puntuacion;
         });
 
         return $this->successResponse($puntuacion, 'Partido registrado correctamente', 201);
     }
-/*Billar todos contra todos
- */
+
+    /*Billar todos contra todos
+     */
     // POST: reparte las bolas entre los equipos (protegido por middleware organizador)
     public function iniciarBillar(Request $request)
     {
@@ -448,43 +400,47 @@ class PuntajeController extends Controller
         }
 
         $config = explode('|', $inicio->accion);
+
         $totalBolas = (int) $config[2];
         $sobrantes = $config[3];
 
-        $equipos = Equipos::where('idJornada', $jj->idJornada)->orderBy('id')->get();
+        $equipos = Equipos::where('idJornada', $jj->idJornada)
+            ->orderBy('id')
+            ->get();
+
         $rangos = $this->repartirBolas($equipos, $totalBolas, $sobrantes);
 
-        $eventosBolas = Historial::with('puntuacion')
+        $eventos = Historial::with('puntuacion')
             ->where('idJornada', $jj->idJornada)
             ->where('id', '>', $inicio->id)
             ->where('accion', 'like', "BILLAR_BOLA|{$jj->id}|%")
             ->get();
 
         $perdidas = [];
-        foreach ($eventosBolas as $ev) {
-            // Si fue corregida a 0 puntos, la bola vuelve a estar verde en la mesa
-            if ($ev->puntuacion && (float) $ev->puntuacion->puntuacion < 0) {
-                $partes = explode('|', $ev->accion);
-                $numBola = (int) $partes[2];
-                $perdidas[$numBola] = $ev->idPuntuacion;
+
+        foreach ($eventos as $evento) {
+            if ($evento->puntuacion && (float) $evento->puntuacion->puntuacion < 0) {
+                $partes = explode('|', $evento->accion);
+                $perdidas[(int) $partes[2]] = true;
             }
         }
 
         $tablero = [];
+
         foreach ($equipos as $equipo) {
             $bolas = [];
             $restantes = 0;
 
-            foreach ($rangos[$equipo->id] as $num) {
-                $estaPerdida = isset($perdidas[$num]);
-                if (! $estaPerdida) {
+            foreach ($rangos[$equipo->id] as $numero) {
+                $perdida = isset($perdidas[$numero]);
+
+                if (! $perdida) {
                     $restantes++;
                 }
 
                 $bolas[] = [
-                    'numero' => $num,
-                    'estado' => $estaPerdida ? '🔴' : '🟢',
-                    'idPuntuacion' => $perdidas[$num] ?? null,
+                    'numero' => $numero,
+                    'perdida' => $perdida,
                 ];
             }
 
@@ -493,7 +449,7 @@ class PuntajeController extends Controller
                 'nombre' => $equipo->nombre,
                 'bolas' => $bolas,
                 'bolas_restantes' => $restantes,
-                'estado' => $restantes > 0 ? 'En juego' : 'Eliminado',
+                'puede_jugar' => $restantes > 0,
                 'ganador' => $equipo->ganador,
             ];
         }
@@ -501,7 +457,7 @@ class PuntajeController extends Controller
         return $this->successResponse($tablero, 'Tablero de Billar obtenido', 200);
     }
 
-    // PATCH/POST: marca una bola verde 🟢 como perdida 🔴 y actualiza bolas restantes
+    // PATCH/POST: marcar bola como perdida (resta 1 punto al equipo)
     public function marcarBolaPerdida(Request $request)
     {
         $idJornadaJuego = $request->route('idJornadaJuego');
@@ -547,7 +503,7 @@ class PuntajeController extends Controller
         if (! $equipoDueno) {
             return $this->errorResponse(null, 'Esa bola no pertenece a ningún equipo', 400);
         }
-
+        // no permite la insercion de puntaje negativo, correlacion con las bolas
         if ($equipoDueno->puntos <= 0) {
             return $this->errorResponse(null, 'Este equipo ya está eliminado', 400);
         }
