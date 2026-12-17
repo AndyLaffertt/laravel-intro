@@ -84,7 +84,12 @@ class JornadaController extends Controller
                 'idJornada' => $jornada->id,
             ]);
 
-            return $organizador;
+            return [
+                'organizador' => $organizador,
+                'usuario' => $usuario,
+                'jornada' => $jornada,
+                'codigoAcceso' => $jornada->codigoAcceso,
+            ];
         });
 
         return $this->successResponse($participacion, 'Jornada y organizador creados', 201);
@@ -210,11 +215,16 @@ class JornadaController extends Controller
         if (! $jornada) {
             return $this->errorResponse(null, 'Jornada no encontrada', 404);
         }
+        $nuevoEstado = strtoupper($request->json('estado'));
+        $acEstado = estadoJornada::tryFrom($nuevoEstado);
+        if ($acEstado === null) {
+            return $this->errorResponse(null, 'estado invalido', 422);
+        }
 
-        $jornada->update(['estado' => $request->estado]);
+        $jornada->update(['estado' => $acEstado->value]);
 
         Historial::create([
-            'accion' => "Estado de jornada cambiado a {$request->estado}",
+            'accion' => "Estado de jornada cambiado a {$acEstado->value}",
             'fecha' => now(),
             'idParticipacion' => $organizador->id,
             'idJornada' => $jornada->id,

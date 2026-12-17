@@ -91,7 +91,7 @@ class SeleccionController extends Controller
                 ->where('disponible', true)->get();
 
             foreach ($juegos as $juego) {
-                $registro = JornadaJuego::create([
+                $registro = JornadaJuego::firstOrCreate([
                     'idJornada' => $idJornada,
                     'idJuego' => $juego->id,
                 ]);
@@ -176,6 +176,9 @@ class SeleccionController extends Controller
             new OA\Response(response: 404, description: 'No hay juegos asignados a esta jornada'),
         ]
     )]
+    /**post porque realiza varias modificaciones, actualiza metodo_seleccion, crea un registro en
+     * seleccion y registra en historial
+     */
     public function seleccionAleatoria(Request $request)
     {
         $organizador = $request->attributes->get('organizador');

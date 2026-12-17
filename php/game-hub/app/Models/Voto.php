@@ -16,9 +16,7 @@ class Voto extends Model
         'idParticipacion',
         'idSeleccion',
         'idJornadaJuegos',
-        'abierta',
         'fechaVoto',
-        'voto', // bool si o no
     ];
 
     public function participacion(): BelongsTo

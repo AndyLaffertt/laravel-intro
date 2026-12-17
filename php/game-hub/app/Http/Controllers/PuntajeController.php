@@ -8,6 +8,7 @@ use App\Models\Historial;
 use App\Models\Jornada;
 use App\Models\JornadaJuego;
 use App\Models\Puntuacion;
+use App\Models\Seleccion;
 use App\traits\ApiResponse;
 use App\traits\ValidarPuntaje;
 use Illuminate\Http\Request;
@@ -239,6 +240,20 @@ class PuntajeController extends Controller
 
         if (! $jj) {
             return $this->errorResponse(null, 'Juego de jornada no encontrado', 404);
+        }
+        // Comprobar que existe un juego ganador para esta jornada
+        $seleccion = Seleccion::where('idJornada', $idJornada)
+            ->whereNotNull('idJuego')
+            ->where('estado', false)
+            ->first();
+
+        if (! $seleccion) {
+            return $this->errorResponse(null, 'Todavía no se ha seleccionado un juego ganador', 400);
+        }
+
+        // Comprobar que el juego solicitado sea el ganador
+        if ($seleccion->idJuego != $jj->idJuego) {
+            return $this->errorResponse(null, 'no se puede asignar puntaje a un juego no seleccionado', 400);
         }
 
         $jornada = Jornada::find($jj->idJornada);

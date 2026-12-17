@@ -18,6 +18,7 @@ class Seleccion extends Model
         'idJuego',
         'fecha',
         'tipo',
+        'estado',
     ];
 
     public function juego(): BelongsTo

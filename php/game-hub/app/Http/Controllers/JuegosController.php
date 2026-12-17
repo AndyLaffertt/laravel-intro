@@ -27,7 +27,7 @@ class JuegosController extends Controller
     )]
     public function listarJuegos()
     {
-        $listarJuegos = JuegoModel::all();
+        $listarJuegos = JuegoModel::orderBy('id', 'asc')->get();
 
         return $this->successResponse($listarJuegos, 'Listado de todos los juegos', 200);
     }
@@ -91,7 +91,7 @@ class JuegosController extends Controller
     // post
     public function guardarJuego(Request $request)
     {
-        $nuevoJuego = $request->json()->all();
+        $nuevoJuego = $request->json()->all(); // recibe nombre, descripcion y bool de disponible (true default)
         $juego = JuegoModel::create($nuevoJuego);
 
         return $this->successResponse($juego, 'guardado exitosamente', 201);
@@ -276,7 +276,7 @@ class JuegosController extends Controller
     )]
     public function mostrarJuegosDisponibles()
     {
-        $juegos = JuegoModel::where('disponible', true)->get();
+        $juegos = JuegoModel::where('disponible', true)->orderBy('id', 'asc')->get();
 
         return $this->successResponse($juegos, 'Los juegos disponibles son: ', 200);
     }

@@ -29,7 +29,7 @@ Route::prefix('equipo')->controller(EquipoController::class)
         Route::patch('/{idEquipo}/jornada/{idJornada}/nombre/organizador/{idOrganizador}', 'actualizarNombre'); // pide nombre por body
         Route::delete('/eliminar/{idEquipo}/organizador/{idOrganizador}/jornada/{idJornada}', 'eliminarEquipo');
         Route::patch('/asignar/{idParticipante}/equipo/{id}/organizador/{idOrganizador}/jornada/{idJornada}', 'asignacionManual');
-        Route::post('/aletorio/jornada/{idJornada}/organizador/{idOrganizador}', 'equiposAleatorios'); // recibe por body la cantidad de equipos y los nombres de los equipos
+        Route::post('/aleatorio/jornada/{idJornada}/organizador/{idOrganizador}', 'equiposAleatorios'); // recibe por body la cantidad de equipos y los nombres de los equipos
     });
 
 // HistorialController
@@ -39,22 +39,23 @@ Route::get('historial/general', [HistorialController::class, 'jornadas']);
 // rutas de JornadaController
 Route::prefix('jornada')->controller(JornadaController::class)
     ->group(function () {
-        Route::post('/crear', 'crearJornada');
+        Route::post('/crear', 'crearJornada'); // recibe nombre body
         Route::patch('/{idJornada}/cambiar-estado/organizador/{idOrganizador}', 'cambiarEstado')
             ->middleware(VerificarOrganizador::class);
+        Route::get('/{idJornada}/link-invitacion', 'generarLinkInvitacion');
     });
 
 // Juegos
 Route::prefix('juegos')->controller(JuegosController::class)
     ->group(function () {
-        Route::get('/', 'listarJuegos');
+        Route::get('/mostrar', 'listarJuegos');
         Route::get('/disponibles', 'mostrarJuegosDisponibles');
-        Route::post('/', 'guardarJuego');
+        Route::post('/nuevo', 'guardarJuego'); // recibe nombre, descripcion y bool de disponible (true default)
         Route::get('/{id}', 'mostrarJuego');
-        Route::put('/{id}', 'actualizarJuego');
+        Route::put('/actualizar/{id}', 'actualizarJuego'); // recibe nombre, descripcion y bool de disponible (true default)
         Route::patch('/{id}/nombre', 'actualizarNombreJuego');
         Route::patch('/{id}/estado', 'actualizarEstadoJuego');
-        Route::delete('/{id}', 'eliminarJuego');
+        Route::delete('/eliminar/{id}', 'eliminarJuego');
     });
 
 // ParticipanteController rutas
@@ -97,7 +98,7 @@ Route::prefix('billar')->controller(BillarController::class)
 // rutas de SeleccionController
 Route::prefix('seleccion')->controller(SeleccionController::class)
     ->group(function () {
-        Route::post('/{idJornada}/organizador/{idOrganizador}', 'agregarJuegos')
+        Route::post('/{idJornada}/organizador/{idOrganizador}', 'agregarJuegos') // recibe body id juegos
             ->middleware(VerificarOrganizador::class);
         Route::get('/obtener-juegos/{idJornada}', 'obtenerJuegos');
         Route::post('/aleatoria/{idJornada}/organizador/{idOrganizador}/', 'seleccionAleatoria')
