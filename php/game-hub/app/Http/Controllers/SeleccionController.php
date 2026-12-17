@@ -12,10 +12,66 @@ use App\Models\Voto;
 use App\traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use OpenApi\Attributes as OA;
 
 class SeleccionController extends Controller
 {
     use ApiResponse;
+
+    #[OA\Post(
+        path: '/api/seleccion/{idJornada}/organizador/{idOrganizador}',
+        tags: ['Seleccion'],
+        summary: 'Agregar juegos candidatos a una jornada',
+        description: 'Permite al organizador agregar varios juegos disponibles a una jornada.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idOrganizador',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['juegos'],
+                properties: [
+                    new OA\Property(
+                        property: 'juegos',
+                        type: 'array',
+                        items: new OA\Items(type: 'integer'),
+                        example: [1, 2, 3]
+                    ),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Juegos agregados correctamente',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string', example: 'Juegos agregados a la jornada'),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'array',
+                            items: new OA\Items(ref: '#/components/schemas/JornadaJuego')
+                        ),
+                        new OA\Property(property: 'status', type: 'integer', example: 201),
+                    ]
+                )
+            ),
+            new OA\Response(response: 403, description: 'Solo el organizador puede gestionar los juegos'),
+        ]
+    )]
 
     // post de juegos en jornada, lo realiza el organizador
     public function agregarJuegos(Request $request)
@@ -56,6 +112,28 @@ class SeleccionController extends Controller
         return $this->successResponse($creados, 'Juegos agregados a la jornada', 201);
     }
 
+    #[OA\Get(
+        path: '/api/seleccion/obtener-juegos/{idJornada}',
+        tags: ['Seleccion'],
+        summary: 'Obtener juegos de una jornada',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Juegos de la jornada obtenidos correctamente',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiJornadaJuegosResponse'
+                )
+            ),
+        ]
+    )]
     public function obtenerJuegos(Request $request)
     {
         $idJornada = $request->route('idJornada');
@@ -67,6 +145,37 @@ class SeleccionController extends Controller
         return $this->successResponse($juegos, 'Juegos de la jornada obtenidos correctamente', 200);
     }
 
+    #[OA\Post(
+        path: '/api/seleccion/aleatoria/{idJornada}/organizador/{idOrganizador}',
+        tags: ['Seleccion'],
+        summary: 'Seleccionar un juego aleatoriamente',
+        description: 'Realiza un sorteo entre los juegos asignados a la jornada.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idOrganizador',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Juego seleccionado por sorteo',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiSeleccionResponse'
+                )
+            ),
+            new OA\Response(response: 403, description: 'Solo el organizador puede realizar el sorteo'),
+            new OA\Response(response: 404, description: 'No hay juegos asignados a esta jornada'),
+        ]
+    )]
     public function seleccionAleatoria(Request $request)
     {
         $organizador = $request->attributes->get('organizador');
@@ -106,6 +215,38 @@ class SeleccionController extends Controller
 
         return $this->successResponse($eleccion, 'Juego seleccionado por sorteo', 201);
     }
+
+    #[OA\Post(
+        path: '/api/seleccion/votacion-jornada/{idJornada}/organizador/{idOrganizador}',
+        tags: ['Seleccion'],
+        summary: 'Iniciar votación de juegos',
+        description: 'Crea una selección de tipo VOTACION y habilita la votación.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idOrganizador',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Votación iniciada correctamente',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiSeleccionResponse'
+                )
+            ),
+            new OA\Response(response: 400, description: 'No hay juegos habilitados para la votación'),
+            new OA\Response(response: 403, description: 'Solo el organizador puede iniciar la votación'),
+        ]
+    )]
 
     // post de crear seleccion de votacion -organizador
     public function iniciarVotacion(Request $request)
@@ -148,6 +289,52 @@ class SeleccionController extends Controller
 
         return $this->successResponse($seleccion, 'Votacion iniciada correctamente', 201);
     }
+
+    #[OA\Post(
+        path: '/api/seleccion/votar/{idJornada}/participante/{idParticipante}',
+        tags: ['Seleccion'],
+        summary: 'Votar por un juego',
+        description: 'Registra el voto de un participante por un juego habilitado en la jornada.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idParticipante',
+                in: 'path',
+                required: true,
+                description: 'ID del usuario participante',
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['voto'],
+                properties: [
+                    new OA\Property(
+                        property: 'voto',
+                        type: 'integer',
+                        example: 3,
+                        description: 'ID del juego por el que se desea votar'
+                    ),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Voto registrado correctamente',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiVotoResponse'
+                )
+            ),
+            new OA\Response(response: 400, description: 'Voto inválido, repetido o juego no habilitado'),
+        ]
+    )]
 
     // post de votacion
     public function seleccionVotacion(Request $request)
@@ -204,6 +391,43 @@ class SeleccionController extends Controller
         }
     }
 
+    #[OA\Patch(
+        path: '/api/seleccion/cierre-votacion/{idSeleccion}/organizador/{idOrganizador}/jornada/{idJornada}',
+        tags: ['Seleccion'],
+        summary: 'Cerrar votación y seleccionar juego ganador',
+        description: 'Cuenta los votos y selecciona aleatoriamente un ganador en caso de empate.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idSeleccion',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idOrganizador',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Votación finalizada y juego seleccionado',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/ApiCierreVotacionResponse'
+                )
+            ),
+            new OA\Response(response: 404, description: 'Selección no encontrada'),
+            new OA\Response(response: 422, description: 'No se registraron votos'),
+        ]
+    )]
     public function cerrarVotacion(Request $request)
     {
         $organizador = $request->attributes->get('organizador');

@@ -6,17 +6,1280 @@
         "version": "1.0.0"
     },
     "paths": {
+        "/api/billar/jornada/{idJornada}/juego/{idJornadaJuego}/iniciar/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Billar"
+                ],
+                "summary": "Iniciar una partida de Billar",
+                "description": "Permite al organizador iniciar una partida de Billar. Distribuye las bolas entre los equipos participantes, asigna los puntos iniciales y registra el inicio de la partida en el historial.",
+                "operationId": "5dc261b4b69cece2bde720b24c2afdcc",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego de jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "description": "ID del organizador autorizado para iniciar la partida",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "totalBolas": {
+                                        "type": "integer",
+                                        "description": "Cantidad total de bolas que se distribuirán. Por defecto es 15.",
+                                        "example": 15
+                                    },
+                                    "sobrantes": {
+                                        "type": "string",
+                                        "description": "Determina si las bolas sobrantes se excluyen o se distribuyen entre los primeros equipos.",
+                                        "enum": [
+                                            "EXCLUIR",
+                                            "DISTRIBUIR"
+                                        ],
+                                        "example": "DISTRIBUIR"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Partida iniciada correctamente y tablero obtenido",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTableroBillarResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Cantidad de equipos o bolas inválida"
+                    },
+                    "404": {
+                        "description": "Juego de jornada no encontrado"
+                    }
+                }
+            }
+        },
+        "/api/billar/jornada/{idJornada}/juego/{idJornadaJuego}": {
+            "get": {
+                "tags": [
+                    "Billar"
+                ],
+                "summary": "Obtener el tablero de Billar",
+                "description": "Obtiene el estado actual de la partida de Billar. Devuelve las bolas asignadas a cada equipo, las bolas perdidas, las bolas restantes, los equipos que pueden jugar, los líderes y si existe un empate.",
+                "operationId": "f73284870f2c5cbaba63d89c66206e8d",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego de jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tablero de Billar obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTableroBillarResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Juego de jornada no encontrado o partida de Billar no iniciada"
+                    }
+                }
+            }
+        },
+        "/api/billar/jornada/{idJornada}/juego/{idJornadaJuego}/bola-perdida": {
+            "post": {
+                "tags": [
+                    "Billar"
+                ],
+                "summary": "Marcar una bola como perdida",
+                "description": "Permite a un participante autorizado marcar una bola como perdida. Se descuenta un punto al equipo propietario de la bola, se registra el evento en el historial y se comprueba si existe un ganador.",
+                "operationId": "0c26cbe9f818db7ecf8af405c3b5c984",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego de jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "idParticipacion": {
+                                        "type": "integer",
+                                        "description": "ID de la participación que registra la bola perdida",
+                                        "example": 2
+                                    },
+                                    "numeroBola": {
+                                        "type": "integer",
+                                        "description": "Número de la bola que se desea marcar como perdida",
+                                        "example": 5
+                                    }
+                                },
+                                "required": [
+                                    "idParticipacion",
+                                    "numeroBola"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bola marcada como perdida y tablero actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTableroBillarResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bola inválida, bola ya perdida o equipo eliminado"
+                    },
+                    "403": {
+                        "description": "Marcador bloqueado o participante sin permisos para registrar puntajes"
+                    },
+                    "404": {
+                        "description": "Juego de jornada no encontrado o partida no iniciada"
+                    }
+                }
+            }
+        },
+        "/api/canchitas/jornada/{idJornada}/juego/{idJornadaJuego}": {
+            "get": {
+                "tags": [
+                    "Canchitas"
+                ],
+                "summary": "Obtener el tablero de Canchitas",
+                "description": "Genera los enfrentamientos entre todos los equipos de una jornada, obtiene las posiciones según los puntos acumulados e identifica si existe un empate que requiere desempate.",
+                "operationId": "f4aae47cfd55ee3186b6fd2c5e1cd5ab",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego de jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Enfrentamientos obtenidos correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTableroCanchitasResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Se necesitan al menos 2 equipos"
+                    },
+                    "404": {
+                        "description": "Juego de jornada no encontrado"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Canchitas"
+                ],
+                "summary": "Registrar un partido de Canchitas",
+                "description": "Permite a un participante autorizado registrar el equipo ganador de un enfrentamiento. Incrementa un punto al equipo ganador, registra la puntuación y guarda el resultado en el historial. También permite registrar partidos de desempate.",
+                "operationId": "e4fda389494a7b9ef1aa0be66db99da2",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego de jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "idParticipacion": {
+                                        "type": "integer",
+                                        "description": "ID de la participación que registra el resultado",
+                                        "example": 2
+                                    },
+                                    "idEquipoLocal": {
+                                        "type": "integer",
+                                        "description": "ID del equipo local",
+                                        "example": 1
+                                    },
+                                    "idEquipoVisitante": {
+                                        "type": "integer",
+                                        "description": "ID del equipo visitante",
+                                        "example": 2
+                                    },
+                                    "idEquipoGanador": {
+                                        "type": "integer",
+                                        "description": "ID del equipo ganador del enfrentamiento",
+                                        "example": 1
+                                    },
+                                    "esDesempate": {
+                                        "type": "boolean",
+                                        "description": "Indica si el partido corresponde a un desempate. Por defecto es false.",
+                                        "example": false
+                                    }
+                                },
+                                "required": [
+                                    "idParticipacion",
+                                    "idEquipoLocal",
+                                    "idEquipoVisitante",
+                                    "idEquipoGanador"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Partido registrado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiRegistrarPartidoCanchitasResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos, equipos incorrectos o enfrentamiento ya registrado"
+                    },
+                    "403": {
+                        "description": "Marcador bloqueado o participante sin permisos para registrar puntajes"
+                    },
+                    "404": {
+                        "description": "Juego de jornada o equipo ganador no encontrado"
+                    }
+                }
+            }
+        },
+        "/api/correcciones/{idParticipacion}/puntuacion/{idPuntuacion}": {
+            "post": {
+                "tags": [
+                    "Correcciones de puntaje"
+                ],
+                "summary": "Corregir un puntaje registrado",
+                "description": "Permite a un participante autorizado modificar un puntaje existente. Actualiza también los puntos del equipo y registra la corrección en el historial.",
+                "operationId": "6d2af5b4e9a1c7207379caf2eae40451",
+                "parameters": [
+                    {
+                        "name": "idParticipacion",
+                        "in": "path",
+                        "description": "ID de la participación que realiza la corrección",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2
+                        }
+                    },
+                    {
+                        "name": "idPuntuacion",
+                        "in": "path",
+                        "description": "ID del registro de puntuación que se desea corregir",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 5
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nuevoPuntaje": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 15
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "example": "Error al registrar el puntaje"
+                                    }
+                                },
+                                "required": [
+                                    "nuevoPuntaje"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Corrección registrada correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiCorreccionPuntajeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Participante sin permisos o de otra jornada"
+                    },
+                    "404": {
+                        "description": "Participación o puntuación no encontrada"
+                    },
+                    "422": {
+                        "description": "La jornada ya finalizó"
+                    }
+                }
+            }
+        },
+        "/api/equipo/crear/{idJornada}/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Equipos"
+                ],
+                "summary": "Crear un equipo en una jornada",
+                "operationId": "12e9d3f964f9472d254bee19069aa803",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Equipo Azul"
+                                    },
+                                    "participantes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Equipo creado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiEquipoResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "No autorizado"
+                    }
+                }
+            }
+        },
+        "/api/equipo/{idEquipo}/jornada/{idJornada}/nombre/organizador/{idOrganizador}": {
+            "patch": {
+                "tags": [
+                    "Equipos"
+                ],
+                "summary": "Actualizar nombre del equipo",
+                "operationId": "9dae4b42e7625f65ae7b1680517804a7",
+                "parameters": [
+                    {
+                        "name": "idEquipo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Equipo Rojo"
+                                    }
+                                },
+                                "required": [
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Nombre actualizado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiEquipoResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Equipo no encontrado"
+                    },
+                    "403": {
+                        "description": "No autorizado"
+                    }
+                }
+            }
+        },
+        "/api/equipo/eliminar/{idEquipo}/organizador/{idOrganizador}/jornada/{idJornada}": {
+            "delete": {
+                "tags": [
+                    "Equipos"
+                ],
+                "summary": "Eliminar un equipo",
+                "operationId": "3e250212322ac92e4d01b89ad1587968",
+                "parameters": [
+                    {
+                        "name": "idEquipo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Equipo eliminado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiEquipoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/equipo/asignar/{idParticipante}/equipo/{id}/organizador/{idOrganizador}/jornada/{idJornada}": {
+            "patch": {
+                "tags": [
+                    "Equipos"
+                ],
+                "summary": "Asignar participante a un equipo",
+                "operationId": "6fecb244d39e8329ad1704ccd7803302",
+                "parameters": [
+                    {
+                        "name": "idParticipante",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Participante asignado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiEquipoResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "No autorizado"
+                    }
+                }
+            }
+        },
+        "/api/equipo/aletorio/jornada/{idJornada}/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Equipos"
+                ],
+                "summary": "Crear equipos aleatoriamente",
+                "operationId": "a0e10c051d0cc1420d778f469fd8c97f",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cantidad de equipos": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "nombres": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "Equipo Azul",
+                                            "Equipo Rojo"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "cantidad de equipos"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Equipos creados aleatoriamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiEquiposResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Cantidad de equipos inválida"
+                    },
+                    "403": {
+                        "description": "No autorizado"
+                    }
+                }
+            }
+        },
+        "/api/historial/jornada/{idJornada}": {
+            "get": {
+                "tags": [
+                    "Historial"
+                ],
+                "summary": "Obtener historial de una jornada",
+                "operationId": "1bea26cb63fcdcc6551c15993199dc60",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Historial de la jornada obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiHistorialJornadaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/historial/general": {
+            "get": {
+                "tags": [
+                    "Historial"
+                ],
+                "summary": "Obtener historial general de jornadas",
+                "operationId": "57ec0f472237766e0b345d45ccd410be",
+                "responses": {
+                    "200": {
+                        "description": "Historial general obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiHistorialGeneralResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/jornada/crear": {
+            "post": {
+                "tags": [
+                    "Jornada"
+                ],
+                "summary": "Crear una jornada y su organizador",
+                "operationId": "829ff85a7fb43fd76b8411fb73f76465",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "example": "Ana"
+                                    }
+                                },
+                                "required": [
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Jornada y organizador creados",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiCrearJornadaResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Los datos enviados no cumplen las reglas de validación"
+                    }
+                }
+            }
+        },
+        "/api/jornada/{idJornada}/link-invitacion": {
+            "get": {
+                "tags": [
+                    "Jornada"
+                ],
+                "summary": "Obtener enlace de invitación a una jornada",
+                "description": "Genera el enlace que permite compartir el acceso a una jornada mediante su código de invitación.",
+                "operationId": "952ad35163c35d9ffd1818d9cbef1d97",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Enlace de invitación generado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Enlace de invitación generado"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigoAcceso": {
+                                                    "type": "string",
+                                                    "example": "AbC123"
+                                                },
+                                                "link": {
+                                                    "type": "string",
+                                                    "example": "https://tuapp.com/unirse/AbC123"
+                                                }
+                                            }
+                                        },
+                                        "status": {
+                                            "type": "integer",
+                                            "example": 200
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Jornada no encontrada"
+                    }
+                }
+            }
+        },
+        "/api/jornada/{idJornada}/cambiar-estado/organizador/{idOrganizador}": {
+            "patch": {
+                "tags": [
+                    "Jornada"
+                ],
+                "summary": "Cambiar el estado de una jornada",
+                "operationId": "673b2e604895fcd53c238645a620b8b8",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "description": "ID de la participación del organizador",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ABIERTA",
+                                            "INICIADA",
+                                            "SELECCION",
+                                            "EQUIPOS",
+                                            "EN_CURSO",
+                                            "FINALIZADA"
+                                        ],
+                                        "example": "INICIADA"
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Estado actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJornadaResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "El organizador no tiene permiso para cambiar el estado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJornadaErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Jornada no encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJornadaErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/juegos": {
             "get": {
                 "tags": [
                     "Juegos"
                 ],
                 "summary": "Listar todos los juegos",
-                "description": "Obtiene todos los juegos registrados en Game Hub.",
-                "operationId": "listarJuegos",
+                "operationId": "2f66dacf92b0ea352c85b74053bb86b0",
                 "responses": {
                     "200": {
-                        "description": "Listado de juegos obtenido correctamente",
+                        "description": "Lista de juegos obtenida correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegosResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Registrar un nuevo juego",
+                "operationId": "448c093180fbac7b8e8b2195cd37ea0d",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Billar"
+                                    },
+                                    "descripcion": {
+                                        "type": "string",
+                                        "example": "Juego de precisión"
+                                    },
+                                    "disponible": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "descripcion"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Juego creado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/juegos/{id}": {
+            "get": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Obtener un juego por ID",
+                "operationId": "217a645e160e87e8c266ec5ef55554a4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Juego encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Actualizar un juego",
+                "operationId": "3d2eda16cc9609fe711ee68a73c00762",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Billar actualizado"
+                                    },
+                                    "descripcion": {
+                                        "type": "string",
+                                        "example": "Descripción actualizada"
+                                    },
+                                    "disponible": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Juego actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Eliminar un juego",
+                "operationId": "856e9449f96e4043508b4db9f9a30dc6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Juego eliminado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/juegos/{id}/nombre": {
+            "patch": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Actualizar nombre de un juego",
+                "operationId": "02f9e3b2a18f86422b888236e712b136",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Billar profesional"
+                                    }
+                                },
+                                "required": [
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Nombre actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/juegos/{id}/estado": {
+            "patch": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Cambiar estado de disponibilidad de un juego",
+                "operationId": "3530e4e3a80c541eb4356afec379a2aa",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJuegoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/juegos/disponibles": {
+            "get": {
+                "tags": [
+                    "Juegos"
+                ],
+                "summary": "Listar juegos disponibles",
+                "operationId": "a6a7c392a8384afc8bd83bfacad2ea76",
+                "responses": {
+                    "200": {
+                        "description": "Lista de juegos disponibles",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -27,10 +1290,1259 @@
                     }
                 }
             }
+        },
+        "/api/participante/unirse": {
+            "post": {
+                "tags": [
+                    "Participantes"
+                ],
+                "summary": "Unirse a una jornada mediante código",
+                "description": "Permite a un usuario unirse a una jornada utilizando su código de acceso. Crea un usuario, registra su participación en la jornada con rol de participante y sin permisos iniciales para registrar puntajes. También registra el ingreso en el historial.",
+                "operationId": "e9cee18db4cf90d598f3b64c2ec6efa7",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "description": "Nombre del usuario que desea unirse a la jornada",
+                                        "example": "Juan Pérez"
+                                    },
+                                    "codigoAcceso": {
+                                        "type": "string",
+                                        "description": "Código de acceso de la jornada",
+                                        "example": "ABC123"
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "codigoAcceso"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Ingreso correcto a la jornada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiUnirseJornadaResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Código de jornada no válido"
+                    },
+                    "422": {
+                        "description": "Error de validación de los datos enviados"
+                    }
+                }
+            }
+        },
+        "/api/participante/listar/jornada/{idJornada}": {
+            "get": {
+                "tags": [
+                    "Participantes"
+                ],
+                "summary": "Listar participantes de una jornada",
+                "description": "Obtiene todos los participantes inscritos en una jornada, ordenados según su fecha de creación.",
+                "operationId": "1114f59fa88c10de4a0068613dfedc8c",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada de la cual se desea obtener los participantes",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado de inscritos obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiListarParticipantesResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/participante/{idParticipante}/jornada/{idJornada}/organizador/{idOrganizador}": {
+            "patch": {
+                "tags": [
+                    "Participantes"
+                ],
+                "summary": "Cambiar permisos para registrar puntajes",
+                "description": "Permite al organizador de una jornada alternar el permiso de un participante para registrar puntajes. Si actualmente tiene el permiso desactivado, se activa; si está activado, se desactiva.",
+                "operationId": "8466bb394a98331548859b10f130c718",
+                "parameters": [
+                    {
+                        "name": "idParticipante",
+                        "in": "path",
+                        "description": "ID del usuario participante",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2
+                        }
+                    },
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "description": "ID del organizador autorizado",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Permiso para registrar puntajes actualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiCambiarPermisosParticipanteResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Solo el organizador puede cambiar los permisos"
+                    },
+                    "404": {
+                        "description": "El participante no pertenece a esta jornada"
+                    }
+                }
+            }
+        },
+        "/api/puntaje/marcador/{idJornada}": {
+            "get": {
+                "tags": [
+                    "Puntajes"
+                ],
+                "summary": "Consultar el marcador de una jornada",
+                "description": "Obtiene el estado actual de una jornada, indicando si el marcador está bloqueado, los equipos ordenados por puntuación y todos los registros de puntuaciones asociados a dichos equipos.",
+                "operationId": "73a8fc5b89ed93a819d59049f2ce47f3",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada cuyo marcador se desea consultar",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Marcador obtenido correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiVerMarcadorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Jornada no encontrada"
+                    }
+                }
+            }
+        },
+        "/api/puntaje/resultado/{idJornada}/organizador/{idOrganizador}": {
+            "patch": {
+                "tags": [
+                    "Puntajes"
+                ],
+                "summary": "Finalizar una jornada y publicar al ganador",
+                "description": "Permite finalizar una jornada. Bloquea el marcador, reinicia la condición de ganador de todos los equipos, declara ganador al equipo con mayor puntuación y registra la finalización en el historial.",
+                "operationId": "f846016ce654ad2540f1be7a701d969b",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada que se desea finalizar",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "description": "ID del organizador autorizado para finalizar la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Jornada finalizada y ganador publicado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiFinalizarJornadaResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "No hay equipos en esta jornada"
+                    },
+                    "404": {
+                        "description": "Jornada no encontrada"
+                    }
+                }
+            }
+        },
+        "/api/puntaje/asignar/jornada/{idJornada}/juego/{idJornadaJuego}": {
+            "post": {
+                "tags": [
+                    "Puntajes"
+                ],
+                "summary": "Asignar puntaje a un equipo",
+                "description": "Permite a un participante autorizado registrar una cantidad de puntos para un equipo de la jornada. Registra la puntuación, incrementa los puntos acumulados del equipo y guarda la acción en el historial.",
+                "operationId": "81bf19db3fb0fc980e8789bb16118674",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "description": "ID de la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "idJornadaJuego",
+                        "in": "path",
+                        "description": "ID del juego asociado a la jornada",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "idParticipacion": {
+                                        "type": "integer",
+                                        "description": "ID de la participación que registra los puntos",
+                                        "example": 2
+                                    },
+                                    "idEquipo": {
+                                        "type": "integer",
+                                        "description": "ID del equipo al que se asignarán los puntos",
+                                        "example": 1
+                                    },
+                                    "puntuacion": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "description": "Cantidad de puntos que se asignarán al equipo",
+                                        "example": 10.5
+                                    }
+                                },
+                                "required": [
+                                    "idParticipacion",
+                                    "idEquipo",
+                                    "puntuacion"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Puntaje registrado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiAsignarPuntajeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Marcador bloqueado o participante sin permisos para registrar puntajes"
+                    },
+                    "404": {
+                        "description": "Juego de jornada o equipo no encontrado"
+                    }
+                }
+            }
+        },
+        "/api/seleccion/{idJornada}/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Agregar juegos candidatos a una jornada",
+                "description": "Permite al organizador agregar varios juegos disponibles a una jornada.",
+                "operationId": "261e69533b448cfd29cb0d1e21b696f5",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "juegos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "juegos"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Juegos agregados correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Juegos agregados a la jornada"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JornadaJuego"
+                                            }
+                                        },
+                                        "status": {
+                                            "type": "integer",
+                                            "example": 201
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Solo el organizador puede gestionar los juegos"
+                    }
+                }
+            }
+        },
+        "/api/seleccion/obtener-juegos/{idJornada}": {
+            "get": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Obtener juegos de una jornada",
+                "operationId": "bb07aafc3d1a41da7598215ee55fe631",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Juegos de la jornada obtenidos correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiJornadaJuegosResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/seleccion/aleatoria/{idJornada}/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Seleccionar un juego aleatoriamente",
+                "description": "Realiza un sorteo entre los juegos asignados a la jornada.",
+                "operationId": "49631d635bd335f6779ce6f66a4431f8",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Juego seleccionado por sorteo",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiSeleccionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Solo el organizador puede realizar el sorteo"
+                    },
+                    "404": {
+                        "description": "No hay juegos asignados a esta jornada"
+                    }
+                }
+            }
+        },
+        "/api/seleccion/votacion-jornada/{idJornada}/organizador/{idOrganizador}": {
+            "post": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Iniciar votación de juegos",
+                "description": "Crea una selección de tipo VOTACION y habilita la votación.",
+                "operationId": "152e85a1f890702e2ad9852207e08046",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Votación iniciada correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiSeleccionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "No hay juegos habilitados para la votación"
+                    },
+                    "403": {
+                        "description": "Solo el organizador puede iniciar la votación"
+                    }
+                }
+            }
+        },
+        "/api/seleccion/votar/{idJornada}/participante/{idParticipante}": {
+            "post": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Votar por un juego",
+                "description": "Registra el voto de un participante por un juego habilitado en la jornada.",
+                "operationId": "7354122d8167f8b4283054653b026bac",
+                "parameters": [
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idParticipante",
+                        "in": "path",
+                        "description": "ID del usuario participante",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "voto": {
+                                        "type": "integer",
+                                        "description": "ID del juego por el que se desea votar",
+                                        "example": 3
+                                    }
+                                },
+                                "required": [
+                                    "voto"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Voto registrado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiVotoResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Voto inválido, repetido o juego no habilitado"
+                    }
+                }
+            }
+        },
+        "/api/seleccion/cierre-votacion/{idSeleccion}/organizador/{idOrganizador}/jornada/{idJornada}": {
+            "patch": {
+                "tags": [
+                    "Seleccion"
+                ],
+                "summary": "Cerrar votación y seleccionar juego ganador",
+                "description": "Cuenta los votos y selecciona aleatoriamente un ganador en caso de empate.",
+                "operationId": "349a103ea315e3d859ed94dfc6c21df0",
+                "parameters": [
+                    {
+                        "name": "idSeleccion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idOrganizador",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "idJornada",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Votación finalizada y juego seleccionado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiCierreVotacionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Selección no encontrada"
+                    },
+                    "422": {
+                        "description": "No se registraron votos"
+                    }
+                }
+            }
         }
     },
     "components": {
         "schemas": {
+            "ApiTableroBillarResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Tablero de Billar obtenido"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "tablero": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "idEquipo": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "bolas": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "numero": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "perdida": {
+                                                        "type": "boolean",
+                                                        "example": false
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "bolas_restantes": {
+                                            "type": "integer",
+                                            "example": 5
+                                        },
+                                        "puede_jugar": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "ganador": {
+                                            "type": "boolean",
+                                            "example": false
+                                        }
+                                    }
+                                }
+                            },
+                            "hayEmpate": {
+                                "type": "boolean",
+                                "example": false
+                            },
+                            "lideres": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "idEquipo": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "puntos": {
+                                            "type": "integer",
+                                            "example": 5
+                                        }
+                                    }
+                                }
+                            },
+                            "puntajeMaximo": {
+                                "type": "integer",
+                                "example": 5
+                            }
+                        }
+                    }
+                }
+            },
+            "ApiTableroCanchitasResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Enfrentamientos obtenidos correctamente"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "enfrentamientos": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "idEquipoLocal": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "equipoLocal": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "idEquipoVisitante": {
+                                            "type": "integer",
+                                            "example": 2
+                                        },
+                                        "equipoVisitante": {
+                                            "type": "string",
+                                            "example": "Equipo B"
+                                        }
+                                    }
+                                }
+                            },
+                            "posiciones": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "puntos": {
+                                            "type": "integer",
+                                            "example": 3
+                                        },
+                                        "ganador": {
+                                            "type": "boolean",
+                                            "example": false
+                                        }
+                                    }
+                                }
+                            },
+                            "requiere_desempate": {
+                                "type": "boolean",
+                                "example": false
+                            },
+                            "equipos_empatados": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "puntos": {
+                                            "type": "integer",
+                                            "example": 3
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ApiRegistrarPartidoCanchitasResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Partido registrado correctamente"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "example": 15
+                            },
+                            "puntuacion": {
+                                "type": "number",
+                                "format": "float",
+                                "example": 1
+                            },
+                            "fecha": {
+                                "type": "string",
+                                "format": "date-time",
+                                "example": "2026-12-16T10:30:00"
+                            },
+                            "idEquipo": {
+                                "type": "integer",
+                                "example": 1
+                            },
+                            "idParticipacion": {
+                                "type": "integer",
+                                "example": 2
+                            },
+                            "idJornadaJuegos": {
+                                "type": "integer",
+                                "example": 3
+                            }
+                        }
+                    }
+                }
+            },
+            "CorreccionPuntaje": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idPuntuacion": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "idParticipacion": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "nuevoPuntaje": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 15
+                    },
+                    "fechaCorreccion": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "fechaPuntajeOriginal": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "Error al registrar el puntaje"
+                    }
+                }
+            },
+            "ApiCorreccionPuntajeResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Corrección registrada correctamente"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/CorreccionPuntaje"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "Equipo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nombre": {
+                        "type": "string",
+                        "example": "Equipo 1"
+                    },
+                    "idJornada": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "puntos": {
+                        "type": "integer",
+                        "example": 0
+                    },
+                    "ganador": {
+                        "type": "boolean",
+                        "example": false
+                    }
+                }
+            },
+            "ApiEquipoResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Equipo creado"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Equipo"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "ApiEquiposResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Equipos creados aleatoriamente"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Equipo"
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "Historial": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "accion": {
+                        "type": "string",
+                        "example": "Equipo creado"
+                    },
+                    "fecha": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "idParticipacion": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJornada": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idPuntuacion": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "idCorreccionesPuntaje": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "participacion": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ApiParticipacion"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    },
+                    "puntuacion": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ApiPuntuacion"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    },
+                    "correccion": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CorreccionPuntaje"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "ApiHistorialJornadaResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Historial de la jornada"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Historial"
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            },
+            "ApiHistorialGeneralResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Historial general de jornadas"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Jornada"
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            },
+            "Jornada": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "fecha": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-17"
+                    },
+                    "codigoAcceso": {
+                        "type": "string",
+                        "minLength": 6,
+                        "maxLength": 6,
+                        "example": "a1B2c3"
+                    },
+                    "estado": {
+                        "type": "string",
+                        "enum": [
+                            "ABIERTA",
+                            "INICIADA",
+                            "SELECCION",
+                            "EQUIPOS",
+                            "EN_CURSO",
+                            "FINALIZADA"
+                        ],
+                        "example": "ABIERTA"
+                    },
+                    "metodo_seleccion": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "ApiJornadaResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Estado actualizado"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Jornada"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            },
+            "ApiCrearJornadaResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Jornada y organizador creados"
+                    },
+                    "data": {
+                        "type": "object",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "ApiJornadaErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Jornada no encontrada"
+                    },
+                    "data": {
+                        "type": "object",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 404
+                    }
+                }
+            },
             "Juego": {
                 "type": "object",
                 "properties": {
@@ -40,12 +2552,11 @@
                     },
                     "nombre": {
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "Ajedrez"
+                        "example": "Billar"
                     },
                     "descripcion": {
                         "type": "string",
-                        "example": "Juego de estrategia"
+                        "example": "Juego de puntería"
                     },
                     "disponible": {
                         "type": "boolean",
@@ -53,11 +2564,13 @@
                     },
                     "created_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     },
                     "updated_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     },
                     "deleted_at": {
                         "type": "string",
@@ -88,13 +2601,552 @@
                         "example": 200
                     }
                 }
+            },
+            "ApiJuegoResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Juego encontrado"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Juego"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            },
+            "ApiParticipacion": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "idUsuario": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "idJornada": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idEquipo": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "rol": {
+                        "type": "string",
+                        "example": "PARTICIPANTE"
+                    },
+                    "registrarPuntaje": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-16T10:30:00"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-16T10:30:00"
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": null
+                    }
+                }
+            },
+            "ApiUnirseJornadaResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "ingreso correcto"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ApiParticipacion"
+                    }
+                }
+            },
+            "ApiListarParticipantesResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Listado de inscritos"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ApiParticipacion"
+                        }
+                    }
+                }
+            },
+            "ApiCambiarPermisosParticipanteResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "permiso para registrar puntajes actualizado"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ApiParticipacion"
+                    }
+                }
+            },
+            "ApiPuntuacion": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "puntuacion": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 10.5
+                    },
+                    "fecha": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-16"
+                    },
+                    "idEquipo": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idParticipacion": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "idJornadaJuegos": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-16T10:30:00"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-16T10:30:00"
+                    }
+                }
+            },
+            "ApiVerMarcadorResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Marcador obtenido correctamente"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "estado_jornada": {
+                                "type": "string",
+                                "example": "EN_CURSO"
+                            },
+                            "bloqueado": {
+                                "type": "boolean",
+                                "example": false
+                            },
+                            "equipos": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "puntos": {
+                                            "type": "number",
+                                            "format": "float",
+                                            "example": 25
+                                        },
+                                        "ganador": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "idJornada": {
+                                            "type": "integer",
+                                            "example": 1
+                                        }
+                                    }
+                                }
+                            },
+                            "puntuaciones": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/ApiPuntuacion"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ApiFinalizarJornadaResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Jornada finalizada y ganador publicado"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "ganador": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Equipo A"
+                                    },
+                                    "puntos": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 25
+                                    },
+                                    "ganador": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                }
+                            },
+                            "equipos": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "nombre": {
+                                            "type": "string",
+                                            "example": "Equipo A"
+                                        },
+                                        "puntos": {
+                                            "type": "number",
+                                            "format": "float",
+                                            "example": 25
+                                        },
+                                        "ganador": {
+                                            "type": "boolean",
+                                            "example": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ApiAsignarPuntajeResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Puntaje registrado correctamente"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ApiPuntuacion"
+                    }
+                }
+            },
+            "JornadaJuego": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJornada": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJuego": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "juego": {
+                        "$ref": "#/components/schemas/Juego"
+                    }
+                }
+            },
+            "Seleccion": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJornada": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJuego": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 3
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "example": "VOTACION"
+                    },
+                    "estado": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "fecha": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "juego": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Juego"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "Voto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idParticipacion": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "idSeleccion": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "idJornadaJuegos": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "fechaVoto": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
+            },
+            "ApiJornadaJuegosResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Juegos de la jornada obtenidos correctamente"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/JornadaJuego"
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
+            },
+            "ApiSeleccionResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Selección realizada correctamente"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Seleccion"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "ApiVotoResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "voto registrado"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Voto"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 201
+                    }
+                }
+            },
+            "ApiCierreVotacionResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Votación finalizada y juego seleccionado"
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "seleccion": {
+                                "$ref": "#/components/schemas/Seleccion"
+                            },
+                            "desempate_aleatorio": {
+                                "type": "boolean",
+                                "example": false
+                            },
+                            "resultados_votacion": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "idJornadaJuegos": {
+                                            "type": "integer",
+                                            "example": 2
+                                        },
+                                        "total_votos": {
+                                            "type": "integer",
+                                            "example": 5
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "status": {
+                        "type": "integer",
+                        "example": 200
+                    }
+                }
             }
         }
     },
     "tags": [
         {
+            "name": "Billar",
+            "description": "Billar"
+        },
+        {
+            "name": "Canchitas",
+            "description": "Canchitas"
+        },
+        {
+            "name": "Correcciones de puntaje",
+            "description": "Correcciones de puntaje"
+        },
+        {
+            "name": "Equipos",
+            "description": "Equipos"
+        },
+        {
+            "name": "Historial",
+            "description": "Historial"
+        },
+        {
+            "name": "Jornada",
+            "description": "Jornada"
+        },
+        {
             "name": "Juegos",
             "description": "Juegos"
+        },
+        {
+            "name": "Participantes",
+            "description": "Participantes"
+        },
+        {
+            "name": "Puntajes",
+            "description": "Puntajes"
+        },
+        {
+            "name": "Seleccion",
+            "description": "Seleccion"
         }
     ]
 }

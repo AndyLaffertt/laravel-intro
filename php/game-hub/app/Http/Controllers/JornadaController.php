@@ -13,6 +13,7 @@ use App\traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
 class JornadaController extends Controller
 {
@@ -28,7 +29,32 @@ class JornadaController extends Controller
         return $codigo;
     }
 
-    // nombre obligatorio, es un post
+    #[OA\Post(
+        path: '/api/jornada/crear',
+        tags: ['Jornada'],
+        summary: 'Crear una jornada y su organizador',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['nombre'],
+                properties: [
+                    new OA\Property(property: 'nombre', type: 'string', maxLength: 100, example: 'Ana'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Jornada y organizador creados',
+                content: new OA\JsonContent(ref: '#/components/schemas/ApiCrearJornadaResponse')
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Los datos enviados no cumplen las reglas de validación'
+            ),
+        ]
+    )]
+    // el nombre es obligatorio por body, es un post
     public function crearJornada(crearJornadaRequest $request)
     {
         $participacion = DB::transaction(function () use ($request) {
@@ -57,12 +83,120 @@ class JornadaController extends Controller
                 'idParticipacion' => $organizador->id,
                 'idJornada' => $jornada->id,
             ]);
+
+            return $organizador;
         });
 
         return $this->successResponse($participacion, 'Jornada y organizador creados', 201);
     }
 
-    // patch para cambiar el estado de la jornada, lo hace el orrganizador
+    #[OA\Get(
+        path: '/api/jornada/{idJornada}/link-invitacion',
+        tags: ['Jornada'],
+        summary: 'Obtener enlace de invitación a una jornada',
+        description: 'Genera el enlace que permite compartir el acceso a una jornada mediante su código de invitación.',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Enlace de invitación generado correctamente',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string', example: 'Enlace de invitación generado'),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(property: 'codigoAcceso', type: 'string', example: 'AbC123'),
+                                new OA\Property(property: 'link', type: 'string', example: 'https://tuapp.com/unirse/AbC123'),
+                            ]
+                        ),
+                        new OA\Property(property: 'status', type: 'integer', example: 200),
+                    ]
+                )
+            ),
+            new OA\Response(response: 404, description: 'Jornada no encontrada'),
+        ]
+    )]
+    public function generarLinkInvitacion(Request $request)
+    {
+        $jornada = Jornada::find($request->route('idJornada'));
+
+        if (! $jornada) {
+            return $this->errorResponse(null, 'Jornada no encontrada', 404);
+        }
+
+        $link = url('/unirse/'.$jornada->codigoAcceso);
+
+        return $this->successResponse([
+            'codigoAcceso' => $jornada->codigoAcceso,
+            'link' => $link,
+        ], 'Enlace de invitación generado', 200);
+    }
+
+    #[OA\Patch(
+        path: '/api/jornada/{idJornada}/cambiar-estado/organizador/{idOrganizador}',
+        tags: ['Jornada'],
+        summary: 'Cambiar el estado de una jornada',
+        parameters: [
+            new OA\Parameter(
+                name: 'idJornada',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+                example: 1
+            ),
+            new OA\Parameter(
+                name: 'idOrganizador',
+                in: 'path',
+                required: true,
+                description: 'ID de la participación del organizador',
+                schema: new OA\Schema(type: 'integer'),
+                example: 1
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['estado'],
+                properties: [
+                    new OA\Property(
+                        property: 'estado',
+                        type: 'string',
+                        enum: ['ABIERTA', 'INICIADA', 'SELECCION', 'EQUIPOS', 'EN_CURSO', 'FINALIZADA'],
+                        example: 'INICIADA'
+                    ),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Estado actualizado',
+                content: new OA\JsonContent(ref: '#/components/schemas/ApiJornadaResponse')
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'El organizador no tiene permiso para cambiar el estado',
+                content: new OA\JsonContent(ref: '#/components/schemas/ApiJornadaErrorResponse')
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Jornada no encontrada',
+                content: new OA\JsonContent(ref: '#/components/schemas/ApiJornadaErrorResponse')
+            ),
+        ]
+    )]
+    // PATCH: cambiar el estado de la jornada, solo el organizador puede hacerlo
     public function cambiarEstado(Request $request)
     {
         $idJornada = $request->route('idJornada');

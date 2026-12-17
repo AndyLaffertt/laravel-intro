@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\BillarController;
+use App\Http\Controllers\CanchitasController;
 use App\Http\Controllers\CorreccionesPuntajeController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\HistorialController;
@@ -17,21 +19,22 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // CorreccionesPuntaje Controller
-Route::post('/{idParticipacion}/puntuacion/{idPuntuacion}', [CorreccionesPuntajeController::class, 'crearCorreccionPuntaje']);
+Route::post('/correcciones/{idParticipacion}/puntuacion/{idPuntuacion}', [CorreccionesPuntajeController::class, 'crearCorreccionPuntaje']);
 
 // equipo controller
-Route::patch('/{idEquipo}/jornada/{idJornada}/nombre', [EquipoController::class, 'actualizarNombre']); // pide nombre por body
 Route::prefix('equipo')->controller(EquipoController::class)
+    ->middleware(VerificarOrganizador::class)
     ->group(function () {
-        Route::post('/crear/organizador/{idOrganizador}', 'crearEquipo'); // pide nombre por body
-        Route::destroy('/eliminar/{idEquipo}/organizador/{idOrganizador}', 'eliminarEquipo');
-        Route::patch('/asignar/{idParticipante}/equipo/{id}/organizador/{idOrganizador}', 'asignacionManual');
+        Route::post('/crear/{idJornada}/organizador/{idOrganizador}', 'crearEquipo'); // pide nombre por body y opcionalmente participantes por body array de ids
+        Route::patch('/{idEquipo}/jornada/{idJornada}/nombre/organizador/{idOrganizador}', 'actualizarNombre'); // pide nombre por body
+        Route::delete('/eliminar/{idEquipo}/organizador/{idOrganizador}/jornada/{idJornada}', 'eliminarEquipo');
+        Route::patch('/asignar/{idParticipante}/equipo/{id}/organizador/{idOrganizador}/jornada/{idJornada}', 'asignacionManual');
         Route::post('/aletorio/jornada/{idJornada}/organizador/{idOrganizador}', 'equiposAleatorios'); // recibe por body la cantidad de equipos y los nombres de los equipos
-    })->middleware(VerificarOrganizador::class);
+    });
 
 // HistorialController
 Route::get('historial/jornada/{idJornada}', [HistorialController::class, 'porJornada']);
-Route::get('historial/general', [HistorialController::class, 'jornada']);
+Route::get('historial/general', [HistorialController::class, 'jornadas']);
 
 // rutas de JornadaController
 Route::prefix('jornada')->controller(JornadaController::class)
@@ -69,14 +72,27 @@ Route::prefix('puntaje')->controller(PuntajeController::class)
         Route::get('/marcador/{idJornada}', 'verMarcador');
         Route::patch('/resultado/{idJornada}/organizador/{idOrganizador}', 'finalizarJornada')
             ->middleware(VerificarOrganizador::class);
-        Route::post('/asignar/{idJornada}', 'asignarPuntaje'); // body: idParticipancion, id (equipo), puntuacion
-        Route::post('/{idJornadaJuego', 'registrarPartidoCanchitas'); // REVISAR
-        Route::post('/{idJornadaJuego}', 'iniciarBillar')// REVISAR
-        // body: sobreantes EXCLUIR o DISTRIBUIR
-            ->middleware(VerificarOrganizador::class);
-        // tableroBillar, marcarBolaPerdida,
+        Route::post('/asignar/jornada/{idJornada}/juego/{idJornadaJuego}', 'asignarPuntaje'); // body: idParticipancion, id (equipo), puntuacion
     });
-Route::get('generar-canchita/{idJornadaJuego}', [PuntajeController::class, 'tableroCanchitas']);
+
+// CanchitasController
+Route::prefix('canchitas')->controller(CanchitasController::class)
+    ->group(function () {
+        Route::get('/jornada/{idJornada}/juego/{idJornadaJuego}', 'tableroCanchitas');
+        // body: idParticipacion, idEquipoLocal, idEquipoVisitante, idEquipoGanador, esDesempate
+        Route::post('/jornada/{idJornada}/juego/{idJornadaJuego}', 'registrarPartidoCanchitas');
+    });
+
+// BillarController
+Route::prefix('billar')->controller(BillarController::class)
+    ->group(function () {
+        // body: totalBolas, sobrantes ('EXCLUIR' o 'DISTRIBUIR')
+        Route::post('/jornada/{idJornada}/juego/{idJornadaJuego}/iniciar/organizador/{idOrganizador}', 'iniciarBillar')
+            ->middleware(VerificarOrganizador::class);
+        Route::get('/jornada/{idJornada}/juego/{idJornadaJuego}', 'tableroBillar');
+        // body: idParticipacion, numeroBola
+        Route::post('/jornada/{idJornada}/juego/{idJornadaJuego}/bola-perdida', 'marcarBolaPerdida');
+    });
 
 // rutas de SeleccionController
 Route::prefix('seleccion')->controller(SeleccionController::class)
@@ -89,6 +105,6 @@ Route::prefix('seleccion')->controller(SeleccionController::class)
         Route::post('/votacion-jornada/{idJornada}/organizador/{idOrganizador}', 'iniciarVotacion')
             ->middleware(VerificarOrganizador::class);
         Route::post('/votar/{idJornada}/participante/{idParticipante}', 'seleccionVotacion'); // body voto
-        Route::patch('/cierre-votacion/{idSeleccion}/organizador/{idOrganizador}', 'cerrarVotacion')
+        Route::patch('/cierre-votacion/{idSeleccion}/organizador/{idOrganizador}/jornada/{idJornada}', 'cerrarVotacion')
             ->middleware(VerificarOrganizador::class);
     });
